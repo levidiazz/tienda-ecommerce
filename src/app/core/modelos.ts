@@ -13,6 +13,12 @@ export interface Variante {
   activo?: boolean;
 }
 
+export interface Imagen {
+  idImagen: number;
+  tipo: string;
+  url: string;
+}
+
 export interface Producto {
   sku: string;
   idProveedor?: number;

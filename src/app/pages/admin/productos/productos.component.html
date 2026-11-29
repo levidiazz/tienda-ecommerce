@@ -171,7 +171,22 @@
       </div>
       <div class="campo" [appCampo]="formulario.controls.imagenUrl">
         <label for="prod-imagen">Imagen</label>
-        <input id="prod-imagen" formControlName="imagenUrl" maxlength="255" placeholder="img/producto.jpg o https://…">
+        <div class="imagen-producto">
+          <img class="vista-previa" [src]="vistaPrevia() || respaldo" alt="Vista previa de la imagen del producto" width="96" height="96">
+          <div class="imagen-controles">
+            <label class="btn btn-secundario btn-archivo" [class.ocupado]="subiendo()">
+              @if (subiendo()) {
+                <span class="spinner spinner--chico" aria-hidden="true"></span> Subiendo…
+              } @else {
+                <app-icono nombre="subir" [tamano]="16" /> Subir foto
+              }
+              <input id="prod-archivo" type="file" class="sr-only" accept="image/jpeg,image/png,image/webp" [disabled]="subiendo()" (change)="elegirImagen($event)">
+            </label>
+            <span class="ayuda">JPG, PNG o WEBP de máximo 2 MB. También puedes escribir una ruta o dirección.</span>
+            <input id="prod-imagen" formControlName="imagenUrl" maxlength="255" placeholder="img/producto.jpg o https://…">
+          </div>
+        </div>
+        @if (errorImagen()) { <span class="error" role="alert">{{ errorImagen() }}</span> }
         <app-error-campo [control]="formulario.controls.imagenUrl" />
       </div>
 

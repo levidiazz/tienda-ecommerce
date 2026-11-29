@@ -10,7 +10,9 @@ const SKU = /^[A-Z0-9]+(-[A-Z0-9]+)*$/;
 const RFC = /^[A-ZÑ&]{3,4}[0-9]{2}(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])[A-Z0-9]{3}$/;
 const NUMERO_EXTERIOR = /^[A-Za-z0-9 /-]+$/;
 const GUIA = /^[A-Za-z0-9-]{5,40}$/;
-const IMAGEN = /^(img\/[a-z0-9][a-z0-9-]*\.(jpg|jpeg|png|webp)|https:\/\/[^\s<>"']{1,240})$/;
+const IMAGEN = /^(img\/[a-z0-9][a-z0-9-]*\.(jpg|jpeg|png|webp)|api\/imagenes\/[1-9][0-9]{0,8}|https:\/\/[^\s<>"']{1,240})$/;
+const TIPOS_IMAGEN = ['image/jpeg', 'image/png', 'image/webp'];
+const TAMANO_IMAGEN = 2 * 1024 * 1024;
 const OPCION_VARIANTE = /^[\p{L}0-9][\p{L}0-9 .,/-]*$/u;
 const TARJETA = /^[0-9]{13,19}$/;
 const VENCIMIENTO = /^(0[1-9]|1[0-2])\/[0-9]{2}$/;
@@ -275,6 +277,19 @@ export function primerError(control: AbstractControl | null): string | null {
   if (!control || !control.errors) return null;
   const valor = Object.values(control.errors)[0];
   return typeof valor === 'string' ? valor : 'Revisa este campo';
+}
+
+export function errorArchivoImagen(archivo: File): string | null {
+  if (!TIPOS_IMAGEN.includes(archivo.type)) {
+    return 'Solo se aceptan imágenes JPG, PNG o WEBP';
+  }
+  if (archivo.size === 0) {
+    return 'El archivo está vacío';
+  }
+  if (archivo.size > TAMANO_IMAGEN) {
+    return 'La imagen pesa más de 2 MB';
+  }
+  return null;
 }
 
 export function limpiar(valor: unknown): string | undefined {

@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
-  CambioEstadoPedido, CambioUsuario, Categoria, Dashboard, EstadoPedido, Pago, Pedido, Producto,
+  CambioEstadoPedido, CambioUsuario, Categoria, Dashboard, EstadoPedido, Imagen, Pago, Pedido, Producto,
   Proveedor, Resena, Subcategoria, Usuario, Variante
 } from '../core/modelos';
 import { FiltroProductos, parametros } from './catalogo.service';
@@ -15,6 +15,12 @@ export class AdminService {
 
   dashboard(): Observable<Dashboard> {
     return this.http.get<Dashboard>(`${this.api}/dashboard`);
+  }
+
+  subirImagen(archivo: File): Observable<Imagen> {
+    const datos = new FormData();
+    datos.append('imagen', archivo);
+    return this.http.post<Imagen>(`${this.api}/imagenes`, datos);
   }
 
   productos(filtro: FiltroProductos = {}): Observable<Producto[]> {

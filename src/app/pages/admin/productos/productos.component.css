@@ -9,3 +9,10 @@
 .variantes td { padding: 6px 8px; vertical-align: top; }
 .variantes .campo input { height: 40px; width: 100%; }
 @media (max-width: 700px) { .grupos { grid-template-columns: 1fr 1fr; } }
+
+.imagen-producto { display: flex; gap: 16px; align-items: flex-start; }
+.vista-previa { width: 96px; height: 96px; object-fit: cover; border: 1px solid var(--borde); background: var(--fondo-sutil); flex-shrink: 0; }
+.imagen-controles { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
+.btn-archivo { align-self: flex-start; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--texto); }
+.btn-archivo:focus-within { outline: 2px solid var(--primario); outline-offset: 2px; }
+.btn-archivo.ocupado { pointer-events: none; opacity: .7; }

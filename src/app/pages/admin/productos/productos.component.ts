@@ -9,7 +9,7 @@ import { CatalogoService } from '../../../servicios/catalogo.service';
 import { EstadoAppService } from '../../../core/estado-app.service';
 import { IMAGEN_RESPALDO, Producto, TipoOpciones, Variante, precioFinal } from '../../../core/modelos';
 import { Recurso, aErrorApi } from '../../../core/errores';
-import { Validar, limpiar } from '../../../core/validadores';
+import { Validar, errorArchivoImagen, limpiar } from '../../../core/validadores';
 import { IconoComponent } from '../../../shared/icono/icono.component';
 import { ModalComponent } from '../../../shared/modal/modal.component';
 import { CargandoComponent } from '../../../shared/cargando/cargando.component';
@@ -59,6 +59,8 @@ export class AdminProductosComponent {
   readonly eliminar = signal<Producto | null>(null);
   readonly guardando = signal(false);
   readonly error = signal<string | null>(null);
+  readonly subiendo = signal(false);
+  readonly errorImagen = signal<string | null>(null);
   private eliminadas: number[] = [];
 
   readonly formulario = this.fb.group({
@@ -77,6 +79,12 @@ export class AdminProductosComponent {
     activo: [true],
     variantes: this.fb.array<FormVariante>([])
   }, { validators: [Validar.menorQue('precioOferta', 'precio', 'El precio de oferta debe ser menor al precio normal')] });
+
+  private readonly imagenActual = toSignal(this.formulario.controls.imagenUrl.valueChanges, { initialValue: '' });
+  readonly vistaPrevia = computed(() => {
+    const url = (this.imagenActual() ?? '').trim();
+    return url && !Validar.imagen()(this.formulario.controls.imagenUrl) ? url : null;
+  });
 
   readonly tipo = toSignal(this.formulario.controls.tipoOpciones.valueChanges, { initialValue: 'ninguna' as TipoOpciones });
   readonly etiquetaOpcion = computed(() => ({ talla: 'Talla', numero: 'Número', capacidad: 'Capacidad', presentacion: 'Presentación', ninguna: '' })[this.tipo()]);
@@ -151,6 +159,33 @@ export class AdminProductosComponent {
     this.variantes.removeAt(i);
   }
 
+  elegirImagen(evento: Event): void {
+    const entrada = evento.target as HTMLInputElement;
+    const archivo = entrada.files?.[0];
+    entrada.value = '';
+    if (!archivo) return;
+    const problema = errorArchivoImagen(archivo);
+    if (problema) {
+      this.errorImagen.set(problema);
+      return;
+    }
+    this.errorImagen.set(null);
+    this.subiendo.set(true);
+    this.admin.subirImagen(archivo).subscribe({
+      next: (imagen) => {
+        this.subiendo.set(false);
+        const control = this.formulario.controls.imagenUrl;
+        control.setValue(imagen.url);
+        control.markAsTouched();
+        this.app.avisar('exito', 'La imagen se subió; guarda el producto para usarla');
+      },
+      error: (e) => {
+        this.subiendo.set(false);
+        this.errorImagen.set(aErrorApi(e).mensaje);
+      }
+    });
+  }
+
   abrirNuevo(): void {
     this.eliminadas = [];
     this.editando.set(null);
@@ -159,12 +194,14 @@ export class AdminProductosComponent {
     this.formulario.controls.sku.enable();
     this.formulario.controls.tipoOpciones.enable();
     this.error.set(null);
+    this.errorImagen.set(null);
     this.modal.set('nuevo');
   }
 
   abrirEditar(p: Producto): void {
     this.eliminadas = [];
     this.error.set(null);
+    this.errorImagen.set(null);
     this.modal.set('editar');
     this.editando.set(p);
     this.admin.producto(p.sku).subscribe({
