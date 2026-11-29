@@ -61,3 +61,4 @@
 .total form a:not(.btn) {
   text-decoration: underline;
 }
+form .error { display: block; color: var(--error); font-size: 12px; font-weight: 700; margin: 6px 0; }

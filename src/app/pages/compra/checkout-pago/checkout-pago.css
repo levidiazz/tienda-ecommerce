@@ -26,15 +26,6 @@ legend {
   flex-direction: column;
   gap: 16px;
 }
-.paypal-aviso {
-  display: none;
-}
-.pago:has(input[value="paypal"]:checked) .datos-tarjeta {
-  display: none;
-}
-.pago:has(input[value="paypal"]:checked) .paypal-aviso {
-  display: flex;
-}
 @media (max-width: 700px) {
   .metodos {
     grid-template-columns: 1fr;

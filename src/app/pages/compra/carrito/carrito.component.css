@@ -5,3 +5,6 @@
 .cupon div { display: flex; gap: 8px; max-width: 420px; }
 .cupon input { flex: 1; height: 44px; border: 1px solid var(--borde-fuerte); padding: 0 12px; font: inherit; font-weight: 400; }
 .seguro { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 12px; }
+.cantidad.invalida { border-color: var(--error); border-width: 2px; }
+.error-cantidad { display: block; color: var(--error); font-size: 12px; font-weight: 700; margin-top: 4px; max-width: 160px; }
+td .pequeno { display: block; margin-top: 4px; }
