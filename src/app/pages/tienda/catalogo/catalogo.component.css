@@ -40,3 +40,15 @@ fieldset { display: flex; flex-direction: column; gap: 10px; }
   .velo { display: block; position: fixed; inset: 0; z-index: 75; background: rgba(20, 20, 20, .5); }
   .rejilla { grid-template-columns: repeat(2, 1fr); gap: 20px 16px; }
 }
+.estado-carga { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.tarjeta-esqueleto { display: flex; flex-direction: column; gap: 10px; }
+.tarjeta-esqueleto .imagen { aspect-ratio: 1 / 1.1; }
+.tarjeta-esqueleto .linea { height: 14px; }
+.tarjeta-esqueleto .larga { width: 75%; }
+.tarjeta-esqueleto .corta { width: 40%; }
+.tarjeta-esqueleto .boton { height: 42px; }
+.precios .campo { gap: 0; }
+.precios .campo.invalido input { border-color: var(--error); border-width: 2px; }
+.filtros .error { color: var(--error); font-size: 12px; font-weight: 700; display: block; margin-top: 6px; }
+.paginacion button.actual { background: var(--primario); color: var(--texto-inv); border-color: var(--primario); }
+.paginacion button[disabled] { opacity: .4; cursor: not-allowed; }

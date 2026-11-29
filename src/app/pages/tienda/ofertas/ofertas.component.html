@@ -2,37 +2,46 @@
   <app-migas [migas]="migas" />
 
   <aside class="aviso-temporada" aria-label="Promoción vigente">
-    <p><span class="etiqueta-blanca">Temporada de Muertos</span> <strong>Hasta 30 % de descuento</strong></p>
-    <p class="pequeno">Termina el 2 de noviembre o hasta agotar existencias</p>
+    <p><span class="etiqueta-blanca">Temporada de ofertas</span> <strong>Descuentos en productos seleccionados</strong></p>
+    <p class="pequeno">Hasta agotar existencias</p>
   </aside>
 
   <header class="cabecera-pagina">
     <div>
       <h1 class="titulo-1">Ofertas</h1>
-      <p class="texto-sec">{{ productos.length }} productos con descuento · el precio anterior aparece tachado</p>
+      <p class="texto-sec">{{ visibles().length }} productos con descuento · el precio anterior aparece tachado</p>
     </div>
     <label class="ordenar">
       <span class="texto-sec">Ordenar:</span>
-      <select name="orden">
-        <option>Mayor descuento</option>
-        <option>Menor precio</option>
-        <option>Mayor precio</option>
+      <select name="orden" (change)="ordenar($any($event.target).value)">
+        <option value="descuento">Mayor descuento</option>
+        <option value="menor">Menor precio</option>
+        <option value="mayor">Mayor precio</option>
       </select>
     </label>
   </header>
 
-  <fieldset class="categorias">
-    <legend class="sr-only">Filtrar ofertas por categoría</legend>
-    <div class="opciones-chip">
-      @for (f of filtros; track f; let primero = $first) {
-        <label class="opcion-chip"><input type="radio" name="categoria-oferta" [checked]="primero"><span>{{ f }}</span></label>
+  @switch (productos.estado()) {
+    @case ('cargando') { <app-cargando texto="Buscando ofertas…" /> }
+    @case ('error') { <app-error-carga [error]="productos.error()" (reintentar)="productos.cargar()" /> }
+    @default {
+      <fieldset class="categorias">
+        <legend class="sr-only">Filtrar ofertas por categoría</legend>
+        <div class="opciones-chip">
+          @for (f of filtros(); track f.valor) {
+            <label class="opcion-chip"><input type="radio" name="categoria-oferta" [checked]="categoria() === f.valor" (change)="categoria.set(f.valor)"><span>{{ f.texto }}</span></label>
+          }
+        </div>
+      </fieldset>
+      @if (visibles().length === 0) {
+        <app-estado-vacio icono="etiqueta" titulo="Por ahora no hay ofertas" texto="Vuelve pronto, agregamos descuentos cada semana." />
+      } @else {
+        <div class="rejilla-productos">
+          @for (p of visibles(); track p.sku) {
+            <app-tarjeta-producto [producto]="p" />
+          }
+        </div>
       }
-    </div>
-  </fieldset>
-
-  <div class="rejilla-productos">
-    @for (p of productos; track p.sku) {
-      <app-tarjeta-producto [producto]="p" />
     }
-  </div>
+  }
 </div>

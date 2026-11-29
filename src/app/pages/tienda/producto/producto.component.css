@@ -54,3 +54,5 @@ del { color: var(--texto-sec); }
   .agregar { min-width: 0; }
   .compra .btn-secundario { width: 100%; }
 }
+.compra-form .error, .compra-form app-error-campo .error { display: block; color: var(--error); font-size: 12px; font-weight: 700; margin-top: 8px; }
+.cantidad input.invalida { border-color: var(--error); border-width: 2px; }

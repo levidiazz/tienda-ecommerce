@@ -1,42 +1,55 @@
-import { Component } from '@angular/core';
-import { PRODUCTOS } from '../../../data/contenido';
-import { Producto } from '../../../models/producto.model';
+import { Component, computed, inject, signal } from '@angular/core';
+import { CatalogoService } from '../../../servicios/catalogo.service';
+import { Producto } from '../../../core/modelos';
+import { Recurso } from '../../../core/errores';
 import { TarjetaProductoComponent } from '../../../shared/tarjeta-producto/tarjeta-producto.component';
 import { MigasComponent } from '../../../shared/migas/migas.component';
+import { ErrorCargaComponent } from '../../../shared/error-carga/error-carga.component';
+import { CargandoComponent } from '../../../shared/cargando/cargando.component';
+import { EstadoVacioComponent } from '../../../shared/estado-vacio/estado-vacio.component';
+
+type Orden = 'descuento' | 'menor' | 'mayor';
+
+function descuento(p: Producto): number {
+  return p.precioOferta ? 1 - p.precioOferta / p.precio : 0;
+}
 
 @Component({
   selector: 'app-ofertas',
-  imports: [TarjetaProductoComponent, MigasComponent],
+  imports: [TarjetaProductoComponent, MigasComponent, ErrorCargaComponent, CargandoComponent, EstadoVacioComponent],
   templateUrl: './ofertas.component.html',
   styleUrl: './ofertas.component.css'
 })
 export class OfertasComponent {
+  private readonly catalogo = inject(CatalogoService);
   readonly migas = [{ texto: 'Inicio', ruta: '/' }, { texto: 'Ofertas' }];
-  readonly filtros = ['Todas (8)', 'Electrónica (4)', 'Ropa (1)', 'Calzado (1)', 'Alimentos (2)'];
+  readonly productos = new Recurso(() => this.catalogo.productos({ ofertas: true }));
+  readonly categoria = signal('');
+  readonly orden = signal<Orden>('descuento');
 
-  private readonly rebajas: Record<string, number> = {
-    'audifonos-bluetooth': 1299,
-    'mouse-inalambrico': 249,
-    'playera-negra': 199,
-    'tenis-urbanos': 899,
-    'cafe-oaxaca': 180,
-    'celular-5g': 5999,
-    'laptop-ryzen-5': 12999,
-    'mezcal-espadin': 650
-  };
+  readonly filtros = computed(() => {
+    const lista = this.productos.datos() ?? [];
+    const conteo = new Map<string, number>();
+    for (const p of lista) {
+      for (const c of p.categorias ?? []) conteo.set(c, (conteo.get(c) ?? 0) + 1);
+    }
+    return [{ valor: '', texto: `Todas (${lista.length})` }, ...[...conteo].map(([c, n]) => ({ valor: c, texto: `${c} (${n})` }))];
+  });
 
-  private readonly precios: Record<string, number> = {
-    'audifonos-bluetooth': 999,
-    'mouse-inalambrico': 199,
-    'playera-negra': 159,
-    'tenis-urbanos': 719,
-    'cafe-oaxaca': 153,
-    'celular-5g': 5399,
-    'laptop-ryzen-5': 11699,
-    'mezcal-espadin': 585
-  };
+  readonly visibles = computed(() => {
+    const cat = this.categoria();
+    const lista = (this.productos.datos() ?? []).filter((p) => !cat || p.categorias?.includes(cat));
+    const orden = this.orden();
+    return [...lista].sort((a, b) =>
+      orden === 'descuento' ? descuento(b) - descuento(a) : orden === 'menor' ? a.precioOferta! - b.precioOferta! : b.precioOferta! - a.precioOferta!
+    );
+  });
 
-  readonly productos: Producto[] = PRODUCTOS
-    .filter((p) => p.slug in this.precios)
-    .map((p) => ({ ...p, precio: this.precios[p.slug], precioAnterior: this.rebajas[p.slug] }));
+  constructor() {
+    this.productos.cargar();
+  }
+
+  ordenar(valor: string): void {
+    if (valor === 'descuento' || valor === 'menor' || valor === 'mayor') this.orden.set(valor);
+  }
 }

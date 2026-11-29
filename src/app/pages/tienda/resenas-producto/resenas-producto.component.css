@@ -35,3 +35,4 @@ meter::-webkit-meter-optimum-value { background: var(--acento); }
   .columnas { grid-template-columns: 1fr; }
   .encabezado { flex-wrap: wrap; }
 }
+.calificar { border: 0; padding: 0; margin: 0; }

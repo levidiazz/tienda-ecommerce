@@ -3,8 +3,12 @@
 
   <header class="cabecera-pagina">
     <div>
-      <h1 class="titulo-1">{{ categoriaActual()?.nombre ?? 'Todos los productos' }}</h1>
-      <p class="texto-sec pequeno">{{ productos().length }} productos</p>
+      <h1 class="titulo-1">{{ titulo() }}</h1>
+      @if (productos.estado() === 'listo') {
+        <p class="texto-sec pequeno">{{ filtrados().length }} productos</p>
+      } @else if (productos.estado() === 'cargando') {
+        <p class="estado-carga pequeno texto-sec" role="status"><span class="spinner spinner--chico"></span> Buscando productos…</p>
+      }
     </div>
     <div class="cabecera__acciones">
       <button type="button" class="btn btn-secundario boton-filtros" (click)="filtrosAbiertos.set(true)" aria-controls="filtros" [attr.aria-expanded]="filtrosAbiertos()">
@@ -12,11 +16,8 @@
       </button>
       <label class="ordenar">
         <span class="texto-sec">Ordenar:</span>
-        <select name="orden">
-          <option value="relevancia">Relevancia</option>
-          <option value="menor">Menor precio</option>
-          <option value="mayor">Mayor precio</option>
-          <option value="calificacion">Mejor calificados</option>
+        <select name="orden" [value]="orden() ?? ''" (change)="ordenar($any($event.target).value)">
+          @for (o of ordenes; track o.valor) { <option [value]="o.valor" [selected]="(orden() ?? '') === o.valor">{{ o.texto }}</option> }
         </select>
       </label>
     </div>
@@ -24,7 +25,7 @@
 
   <div class="disposicion">
     <aside id="filtros" class="filtros" [class.abiertos]="filtrosAbiertos()" aria-labelledby="titulo-filtros">
-      <form class="filtros__form" (submit)="$event.preventDefault(); filtrosAbiertos.set(false)">
+      <form class="filtros__form" [formGroup]="formulario" (ngSubmit)="aplicar()" novalidate>
         <div class="filtros__titulo">
           <h2 id="titulo-filtros"><app-icono nombre="filtro" [tamano]="18" /> Filtros</h2>
           <button type="button" class="cerrar-filtros" (click)="filtrosAbiertos.set(false)" aria-label="Cerrar filtros"><app-icono nombre="cerrar" /></button>
@@ -33,21 +34,27 @@
         <fieldset>
           <legend>Categoría</legend>
           <ul class="arbol">
-            @for (c of categorias; track c.slug) {
+            <li>
+              <label class="casilla">
+                <input type="radio" formControlName="categoria" value="" (change)="elegirCategoria('')">
+                <span>Todas</span>
+              </label>
+            </li>
+            @for (c of categorias(); track c.idCategoria) {
               <li>
                 <label class="casilla">
-                  <input type="checkbox" name="categoria" [value]="c.slug" [checked]="c.slug === categoria()">
+                  <input type="radio" formControlName="categoria" [value]="'' + c.idCategoria" (change)="elegirCategoria('' + c.idCategoria)">
                   <span>{{ c.nombre }}</span>
-                  <span class="conteo">({{ contar(c.slug) }})</span>
+                  <span class="conteo">({{ c.totalProductos ?? 0 }})</span>
                 </label>
-                @if (c.slug === categoria()) {
+                @if (formulario.controls.categoria.value === '' + c.idCategoria && c.subcategorias?.length) {
                   <ul class="arbol__sub" [attr.aria-label]="'Subcategorías de ' + c.nombre">
-                    @for (s of c.subcategorias; track s) {
+                    <li><label class="casilla"><input type="radio" formControlName="subcategoria" value=""><span>Todas</span></label></li>
+                    @for (s of c.subcategorias; track s.idSubcategoria) {
                       <li>
                         <label class="casilla">
-                          <input type="checkbox" name="subcategoria" [value]="s">
-                          <span>{{ s }}</span>
-                          <span class="conteo">({{ contarSub(s) }})</span>
+                          <input type="radio" formControlName="subcategoria" [value]="'' + s.idSubcategoria">
+                          <span>{{ s.nombre }}</span>
                         </label>
                       </li>
                     }
@@ -59,40 +66,40 @@
         </fieldset>
 
         <fieldset>
-          <legend>Talla</legend>
-          <div class="opciones-chip">
-            @for (t of tallas; track t) {
-              <label class="opcion-chip"><input type="checkbox" name="talla" [value]="t"><span>{{ t }}</span></label>
-            }
-          </div>
-        </fieldset>
-
-        <fieldset>
           <legend>Precio</legend>
           <div class="precios">
-            <label class="sr-only" for="precio-min">Precio mínimo</label>
-            <input id="precio-min" name="min" type="number" min="0" step="1" placeholder="$ Mín" inputmode="numeric">
-            <label class="sr-only" for="precio-max">Precio máximo</label>
-            <input id="precio-max" name="max" type="number" min="0" step="1" placeholder="$ Máx" inputmode="numeric">
+            <div class="campo" [appCampo]="formulario.controls.min">
+              <label class="sr-only" for="precio-min">Precio mínimo</label>
+              <input id="precio-min" formControlName="min" inputmode="decimal" placeholder="$ Mín">
+            </div>
+            <div class="campo" [appCampo]="formulario.controls.max">
+              <label class="sr-only" for="precio-max">Precio máximo</label>
+              <input id="precio-max" formControlName="max" inputmode="decimal" placeholder="$ Máx">
+            </div>
           </div>
+          <app-error-campo [control]="formulario.controls.min" />
+          <app-error-campo [control]="formulario.controls.max" />
+          @if (formulario.errors?.['rango'] && formulario.touched) {
+            <span class="error" role="alert">{{ formulario.errors?.['rango'] }}</span>
+          }
         </fieldset>
 
         <fieldset>
           <legend>Más filtros</legend>
           <label class="interruptor">
             <span>En oferta</span>
-            <input type="checkbox" name="oferta" role="switch">
+            <input type="checkbox" formControlName="ofertas" role="switch">
             <span class="interruptor__pista" aria-hidden="true"></span>
           </label>
           <label class="interruptor">
             <span>Solo disponibles</span>
-            <input type="checkbox" name="disponibles" role="switch" checked>
+            <input type="checkbox" formControlName="disponibles" role="switch">
             <span class="interruptor__pista" aria-hidden="true"></span>
           </label>
         </fieldset>
 
         <button type="submit" class="btn btn-primario btn-bloque"><app-icono nombre="check" [tamano]="16" /> Aplicar filtros</button>
-        <button type="reset" class="btn btn-secundario btn-bloque"><app-icono nombre="cerrar" [tamano]="16" /> Limpiar</button>
+        <button type="button" class="btn btn-secundario btn-bloque" (click)="limpiar()"><app-icono nombre="cerrar" [tamano]="16" /> Limpiar</button>
       </form>
     </aside>
     @if (filtrosAbiertos()) {
@@ -100,23 +107,60 @@
     }
 
     <section class="resultados" aria-label="Productos">
-      @if (categoriaActual(); as actual) {
+      @if (categoriaActual() || q() || ofertas() === 'true') {
         <p class="chips-activos">
-          <a routerLink="/catalogo" class="chip-activo">{{ actual.nombre }} <app-icono nombre="cerrar" [tamano]="12" [grosor]="2.4" /><span class="sr-only">Quitar filtro</span></a>
-          <a routerLink="/catalogo" class="limpiar">Limpiar todo</a>
+          @if (categoriaActual(); as actual) {
+            <a routerLink="/catalogo" [queryParams]="{ q: q() || null, ofertas: ofertas() || null }" class="chip-activo">{{ actual.nombre }} <app-icono nombre="cerrar" [tamano]="12" [grosor]="2.4" /><span class="sr-only">Quitar filtro</span></a>
+          }
+          @if (q()) {
+            <a routerLink="/catalogo" [queryParams]="{ categoria: categoria() || null, ofertas: ofertas() || null }" class="chip-activo">“{{ q() }}” <app-icono nombre="cerrar" [tamano]="12" [grosor]="2.4" /><span class="sr-only">Quitar búsqueda</span></a>
+          }
+          @if (ofertas() === 'true') {
+            <a routerLink="/catalogo" [queryParams]="{ categoria: categoria() || null, q: q() || null }" class="chip-activo">En oferta <app-icono nombre="cerrar" [tamano]="12" [grosor]="2.4" /><span class="sr-only">Quitar filtro</span></a>
+          }
+          <a routerLink="/catalogo" class="limpiar" (click)="limpiar()">Limpiar todo</a>
         </p>
       }
-      <div class="rejilla">
-        @for (p of productos(); track p.sku) {
-          <app-tarjeta-producto [producto]="p" />
+
+      @switch (productos.estado()) {
+        @case ('cargando') {
+          <div class="rejilla" aria-busy="true">
+            @for (t of [1, 2, 3, 4, 5, 6]; track t) {
+              <div class="tarjeta-esqueleto" aria-hidden="true">
+                <div class="esqueleto imagen"></div>
+                <div class="esqueleto linea larga"></div>
+                <div class="esqueleto linea corta"></div>
+                <div class="esqueleto boton"></div>
+              </div>
+            }
+          </div>
         }
-      </div>
-      <nav class="paginacion" aria-label="Paginación">
-        <a routerLink="/catalogo" class="btn-icono" aria-label="Página anterior"><app-icono nombre="izquierda" [tamano]="16" /></a>
-        <a routerLink="/catalogo" class="btn-icono actual" aria-current="page">1</a>
-        <a routerLink="/catalogo" class="btn-icono">2</a>
-        <a routerLink="/catalogo" class="btn-icono" aria-label="Página siguiente"><app-icono nombre="derecha" [tamano]="16" /></a>
-      </nav>
+        @case ('error') {
+          <app-error-carga [error]="productos.error()" (reintentar)="productos.cargar()" />
+        }
+        @default {
+          @if (filtrados().length === 0) {
+            <app-estado-vacio icono="buscar" titulo="Sin resultados" [texto]="q() ? 'No encontramos productos para “' + q() + '”. Prueba con otras palabras.' : 'No hay productos con estos filtros.'">
+              <button type="button" class="btn btn-secundario" (click)="limpiar()">Limpiar búsqueda</button>
+            </app-estado-vacio>
+          } @else {
+            <div class="rejilla">
+              @for (p of visibles(); track p.sku) {
+                <app-tarjeta-producto [producto]="p" />
+              }
+            </div>
+            @if (totalPaginas() > 1) {
+              <nav class="paginacion" aria-label="Paginación">
+                <button type="button" class="btn-icono" aria-label="Página anterior" [disabled]="pagina() === 1" (click)="irA(pagina() - 1)"><app-icono nombre="izquierda" [tamano]="16" /></button>
+                @for (n of paginas(); track n) {
+                  <button type="button" class="btn-icono" [class.actual]="n === pagina()" [attr.aria-current]="n === pagina() ? 'page' : null" (click)="irA(n)">{{ n }}</button>
+                }
+                <button type="button" class="btn-icono" aria-label="Página siguiente" [disabled]="pagina() === totalPaginas()" (click)="irA(pagina() + 1)"><app-icono nombre="derecha" [tamano]="16" /></button>
+              </nav>
+            }
+          }
+        }
+      }
     </section>
   </div>
 </div>

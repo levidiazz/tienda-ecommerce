@@ -56,3 +56,8 @@
   .regalo__titulo { font-size: 18px; }
   .regalo img { width: 130px; }
 }
+
+.esqueleto-tarjeta { display: flex; flex-direction: column; gap: 10px; }
+.esqueleto-tarjeta .esqueleto:first-child { aspect-ratio: 10 / 11; }
+.esqueleto-tarjeta .linea { height: 14px; }
+.esqueleto-tarjeta .corta { width: 50%; }

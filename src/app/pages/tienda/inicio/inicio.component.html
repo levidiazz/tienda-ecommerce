@@ -19,9 +19,9 @@
     <a routerLink="/catalogo" class="ver-todo">Ver todas ›</a>
   </div>
   <ul class="mosaico">
-    @for (c of mosaico; track c.slug) {
+    @for (c of mosaico(); track c.id) {
       <li>
-        <a class="mosaico__tile" routerLink="/catalogo" [queryParams]="{ categoria: c.slug }">
+        <a class="mosaico__tile" routerLink="/catalogo" [queryParams]="{ categoria: c.id }">
           <span class="mosaico__texto">
             <span class="mosaico__nombre">{{ c.nombre }}</span>
             <span class="mosaico__ver">Ver más →</span>
@@ -31,7 +31,7 @@
       </li>
     }
   </ul>
-  <a class="regalo" routerLink="/producto/tarjeta-regalo">
+  <a class="regalo" routerLink="/catalogo" [queryParams]="{ categoria: regalos() }">
     <span class="regalo__texto">
       <span class="etiqueta-mayus">Producto digital</span>
       <span class="regalo__titulo">Tarjetas de regalo</span>
@@ -47,11 +47,23 @@
     <h2 id="titulo-destacados" class="titulo-2">Ofertas y destacados</h2>
     <a routerLink="/ofertas" class="ver-todo">Ver todo ›</a>
   </div>
-  <div class="rejilla-productos">
-    @for (p of destacados; track p.sku) {
-      <app-tarjeta-producto [producto]="p" />
+  @switch (destacados.estado()) {
+    @case ('cargando') {
+      <div class="rejilla-productos" aria-busy="true">
+        @for (t of tarjetas; track t) {
+          <div class="esqueleto-tarjeta" aria-hidden="true"><span class="esqueleto"></span><span class="esqueleto linea"></span><span class="esqueleto linea corta"></span></div>
+        }
+      </div>
     }
-  </div>
+    @case ('error') { <app-error-carga [error]="destacados.error()" (reintentar)="destacados.cargar()" /> }
+    @default {
+      <div class="rejilla-productos">
+        @for (p of primeros(); track p.sku) {
+          <app-tarjeta-producto [producto]="p" />
+        }
+      </div>
+    }
+  }
 </section>
 
 <section class="contenedor seccion" aria-label="Beneficios">
