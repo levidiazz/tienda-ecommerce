@@ -4,23 +4,34 @@
       <h1 id="titulo-sesion" class="titulo-1">Iniciar sesión</h1>
       <p class="texto-sec">Entra para ver tus pedidos y comprar más rápido.</p>
     </header>
-    <form class="formulario" (submit)="$event.preventDefault()">
-      <div class="campo">
+    @if (volver()) {
+      <p class="aviso aviso-info"><app-icono nombre="candado" [tamano]="18" /> Inicia sesión para continuar.</p>
+    }
+    @if (error()) {
+      <p class="aviso aviso-error" role="alert"><app-icono nombre="x-circulo" [tamano]="18" /> {{ error() }}</p>
+    }
+    <form class="formulario" [formGroup]="formulario" (ngSubmit)="entrar()" novalidate>
+      <div class="campo" [appCampo]="formulario.controls.email">
         <label for="sesion-correo">Correo electrónico *</label>
-        <input id="sesion-correo" name="correo" type="email" autocomplete="email" maxlength="150" required>
+        <input id="sesion-correo" formControlName="email" type="email" autocomplete="email" maxlength="120">
+        <app-error-campo [control]="formulario.controls.email" />
       </div>
-      <div class="campo">
+      <div class="campo" [appCampo]="formulario.controls.contrasena">
         <label for="sesion-clave">Contraseña *</label>
-        <input id="sesion-clave" name="contrasena" type="password" autocomplete="current-password" minlength="8" required>
+        <div class="con-boton">
+          <input id="sesion-clave" formControlName="contrasena" [type]="verContrasena() ? 'text' : 'password'" autocomplete="current-password">
+          <button type="button" class="ver" (click)="verContrasena.set(!verContrasena())" [attr.aria-label]="verContrasena() ? 'Ocultar contraseña' : 'Mostrar contraseña'"><app-icono nombre="ojo" [tamano]="18" /></button>
+        </div>
+        <app-error-campo [control]="formulario.controls.contrasena" />
       </div>
       <div class="acceso__fila">
-        <label class="casilla"><input type="checkbox" name="recordar"> Recordarme</label>
+        <span></span>
         <a routerLink="/cuenta/recuperar">¿Olvidaste tu contraseña?</a>
       </div>
-      <a routerLink="/cuenta/pedidos" class="btn btn-primario btn-bloque">Entrar</a>
+      <button type="submit" class="btn btn-primario btn-bloque" [disabled]="enviando()">
+        @if (enviando()) { <span class="spinner spinner--chico spinner--claro" aria-hidden="true"></span> Entrando… } @else { Entrar }
+      </button>
     </form>
-    <p class="separador">o</p>
-    <a routerLink="/admin/dashboard" class="btn btn-secundario btn-bloque">Entrar como administrador</a>
     <p class="acceso__pie">¿No tienes cuenta? <a routerLink="/cuenta/registro">Crear cuenta</a></p>
   </section>
 </div>

@@ -1,52 +1,66 @@
 <header class="cabecera-pagina">
   <div>
     <h1 class="titulo-1">Mis pedidos</h1>
-    <p class="texto-sec">{{ pedidos.length }} pedidos en los últimos 6 meses</p>
+    @if (pedidos.estado() === 'listo') {
+      <p class="texto-sec">{{ pedidos.datos()?.length }} pedidos en total</p>
+    }
   </div>
-  <label class="sr-only" for="periodo-pedidos">Periodo</label>
-  <select id="periodo-pedidos" class="selector"><option>Últimos 6 meses</option><option>2025</option></select>
 </header>
 
 <div class="pestanas" role="group" aria-label="Filtrar pedidos">
-  <button type="button" class="activa" aria-pressed="true">Todos</button>
-  <button type="button" aria-pressed="false">En proceso</button>
-  <button type="button" aria-pressed="false">Entregados</button>
-  <button type="button" aria-pressed="false">Cancelados</button>
+  @for (f of filtros; track f.valor) {
+    <button type="button" [class.activa]="filtro() === f.valor" [attr.aria-pressed]="filtro() === f.valor" (click)="filtro.set(f.valor)">{{ f.texto }}</button>
+  }
 </div>
 
-<ul class="lista-pedidos">
-  @for (p of pedidos; track p.numero) {
-    <li>
-      <article class="tarjeta pedido">
-        <header>
-          <div>
-            <h2 class="titulo-3">Pedido #{{ p.numero }}</h2>
-            <p class="pequeno texto-sec">Realizado el {{ p.fecha }}</p>
-          </div>
-          <span class="insignia" [class]="'estado--' + p.estado">{{ p.estadoTexto }}</span>
-        </header>
-        <div class="pedido__cuerpo">
-          <ul class="miniaturas">
-            @for (img of p.imagenes; track $index) {
-              <li><img [src]="img" alt="" width="64" height="64" loading="lazy"></li>
-            }
-          </ul>
-          <div class="pedido__texto">
-            <p>{{ p.productos }}</p>
-            <p class="pequeno texto-sec">{{ p.nota }}</p>
-          </div>
-          <div class="pedido__total">
-            <span class="pequeno texto-sec">Total</span>
-            <strong>{{ p.total | currency: 'MXN' : 'symbol-narrow' }}</strong>
-          </div>
-        </div>
-        <footer>
-          <a [routerLink]="['/cuenta/pedidos', p.numero]" class="btn btn-secundario">Ver detalle</a>
-          @if (p.estado === 'entregado') {
-            <a routerLink="/cuenta/resenas" class="btn btn-fantasma">Calificar productos</a>
-          }
-        </footer>
-      </article>
-    </li>
+@switch (pedidos.estado()) {
+  @case ('cargando') { <app-cargando texto="Cargando tus pedidos…" /> }
+  @case ('error') { <app-error-carga [error]="pedidos.error()" (reintentar)="pedidos.cargar()" /> }
+  @default {
+    <ul class="lista-pedidos">
+      @for (p of visibles(); track p.idPedido) {
+        <li>
+          <article class="tarjeta pedido">
+            <header>
+              <div>
+                <h2 class="titulo-3">Pedido #{{ numero(p) }}</h2>
+                <p class="pequeno texto-sec">Realizado el {{ p.fechaPedido | date: 'd MMM y' }}</p>
+              </div>
+              <span class="insignia" [class]="'estado--' + p.estado">{{ estados[p.estado] }}</span>
+            </header>
+            <div class="pedido__cuerpo">
+              <ul class="miniaturas">
+                @for (d of (p.detalles ?? []).slice(0, 3); track d.idDetalle) {
+                  <li><img [src]="d.imagenUrl || respaldo" alt="" width="64" height="64" loading="lazy"></li>
+                }
+              </ul>
+              <div class="pedido__texto">
+                <p>{{ resumen(p) }}</p>
+                <p class="pequeno texto-sec">{{ nota(p) }}</p>
+              </div>
+              <div class="pedido__total">
+                <span class="pequeno texto-sec">Total</span>
+                <strong>{{ p.total | currency: 'MXN' : 'symbol-narrow' }}</strong>
+              </div>
+            </div>
+            <footer>
+              <a [routerLink]="['/cuenta/pedidos', p.idPedido]" class="btn btn-secundario">Ver detalle</a>
+              @if (p.estado === 'pendiente') {
+                <a [routerLink]="['/cuenta/pedidos', p.idPedido]" class="btn btn-primario">Pagar ahora</a>
+              }
+              @if (p.estado === 'entregado') {
+                <a routerLink="/cuenta/resenas" class="btn btn-fantasma">Calificar productos</a>
+              }
+            </footer>
+          </article>
+        </li>
+      } @empty {
+        <li>
+          <app-estado-vacio icono="recibo" titulo="No hay pedidos aquí" texto="Cuando compres algo aparecerá en esta lista.">
+            <a routerLink="/catalogo" class="btn btn-primario">Ir a la tienda</a>
+          </app-estado-vacio>
+        </li>
+      }
+    </ul>
   }
-</ul>
+}

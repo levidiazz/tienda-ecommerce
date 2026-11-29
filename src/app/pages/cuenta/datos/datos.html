@@ -5,75 +5,119 @@
   </div>
 </header>
 
-<section class="tarjeta" aria-labelledby="titulo-personales">
-  <h2 id="titulo-personales" class="titulo-3">Información personal</h2>
-  <form class="formulario" (submit)="$event.preventDefault()">
-    <div class="fila-3">
-      <div class="campo">
-        <label for="datos-nombre">Nombre(s) *</label>
-        <input id="datos-nombre" name="nombre" autocomplete="given-name" value="Carlos" required>
-      </div>
-      <div class="campo">
-        <label for="datos-paterno">Apellido paterno *</label>
-        <input id="datos-paterno" name="apellidoPaterno" autocomplete="family-name" value="Ramírez" required>
-      </div>
-      <div class="campo">
-        <label for="datos-materno">Apellido materno</label>
-        <input id="datos-materno" name="apellidoMaterno" value="López">
-      </div>
-    </div>
-    <div class="fila-3">
-      <div class="campo">
-        <label for="datos-correo">Correo electrónico *</label>
-        <input id="datos-correo" name="correo" type="email" autocomplete="email" value="carlos@correo.com" required>
-      </div>
-      <div class="campo">
-        <label for="datos-telefono">Teléfono</label>
-        <input id="datos-telefono" name="telefono" type="tel" inputmode="tel" pattern="[0-9 ]{10,14}" value="951 123 4567">
-      </div>
-      <div class="campo">
-        <label for="datos-nacimiento">Fecha de nacimiento *</label>
-        <input id="datos-nacimiento" name="fechaNacimiento" type="date" value="1998-05-14" required>
-      </div>
-    </div>
-    <div class="botones"><button type="submit" class="btn btn-primario">Guardar cambios</button></div>
-  </form>
-</section>
+@switch (perfil.estado()) {
+  @case ('cargando') { <app-cargando texto="Cargando tus datos…" /> }
+  @case ('error') { <app-error-carga [error]="perfil.error()" (reintentar)="perfil.cargar()" /> }
+  @default {
+    <section class="tarjeta" aria-labelledby="titulo-personales">
+      <h2 id="titulo-personales" class="titulo-3">Información personal</h2>
+      @if (errorDatos()) {
+        <p class="aviso aviso-error" role="alert"><app-icono nombre="x-circulo" [tamano]="18" /> {{ errorDatos() }}</p>
+      }
+      <form class="formulario" [formGroup]="datos" (ngSubmit)="guardarDatos()" novalidate>
+        <div class="fila-2">
+          <div class="campo" [appCampo]="datos.controls.nombre">
+            <label for="datos-nombre">Nombre(s) *</label>
+            <input id="datos-nombre" formControlName="nombre" autocomplete="given-name" maxlength="60">
+            <app-error-campo [control]="datos.controls.nombre" />
+          </div>
+          <div class="campo" [appCampo]="datos.controls.apellidos">
+            <label for="datos-apellidos">Apellidos *</label>
+            <input id="datos-apellidos" formControlName="apellidos" autocomplete="family-name" maxlength="80">
+            <app-error-campo [control]="datos.controls.apellidos" />
+          </div>
+        </div>
+        <div class="fila-3">
+          <div class="campo" [appCampo]="datos.controls.email">
+            <label for="datos-correo">Correo electrónico *</label>
+            <input id="datos-correo" formControlName="email" type="email" autocomplete="email" maxlength="120">
+            <app-error-campo [control]="datos.controls.email" />
+          </div>
+          <div class="campo" [appCampo]="datos.controls.telefono">
+            <label for="datos-telefono">Teléfono</label>
+            <input id="datos-telefono" formControlName="telefono" type="tel" inputmode="numeric" maxlength="10">
+            <app-error-campo [control]="datos.controls.telefono" />
+          </div>
+          <div class="campo" [appCampo]="datos.controls.fechaNacimiento">
+            <label for="datos-nacimiento">Fecha de nacimiento</label>
+            <input id="datos-nacimiento" formControlName="fechaNacimiento" type="date" [max]="hoy">
+            <app-error-campo [control]="datos.controls.fechaNacimiento" />
+          </div>
+        </div>
+        <div class="botones">
+          <button type="submit" class="btn btn-primario" [disabled]="guardandoDatos()">
+            @if (guardandoDatos()) { <span class="spinner spinner--chico spinner--claro" aria-hidden="true"></span> Guardando… } @else { Guardar cambios }
+          </button>
+        </div>
+      </form>
+    </section>
 
-<section class="tarjeta" aria-labelledby="titulo-clave">
-  <h2 id="titulo-clave" class="titulo-3">Cambiar contraseña</h2>
-  <form class="formulario" (submit)="$event.preventDefault()">
-    <input type="email" name="usuario" autocomplete="username" value="carlos@correo.com" hidden>
-    <div class="fila-3">
-      <div class="campo">
-        <label for="clave-actual">Contraseña actual *</label>
-        <input id="clave-actual" name="actual" type="password" autocomplete="current-password" required>
-      </div>
-      <div class="campo">
-        <label for="clave-nueva">Nueva contraseña *</label>
-        <input id="clave-nueva" name="nueva" type="password" autocomplete="new-password" minlength="8" required>
-      </div>
-      <div class="campo">
-        <label for="clave-confirmar">Confirmar contraseña *</label>
-        <input id="clave-confirmar" name="confirmar" type="password" autocomplete="new-password" minlength="8" required>
-      </div>
-    </div>
-    <div class="botones"><button type="submit" class="btn btn-primario">Actualizar contraseña</button></div>
-  </form>
-</section>
+    <section class="tarjeta" aria-labelledby="titulo-clave">
+      <h2 id="titulo-clave" class="titulo-3">Cambiar contraseña</h2>
+      @if (errorClave()) {
+        <p class="aviso aviso-error" role="alert"><app-icono nombre="x-circulo" [tamano]="18" /> {{ errorClave() }}</p>
+      }
+      <form class="formulario" [formGroup]="clave" (ngSubmit)="cambiarClave()" novalidate>
+        <div class="fila-3">
+          <div class="campo" [appCampo]="clave.controls.actual">
+            <label for="clave-actual">Contraseña actual *</label>
+            <input id="clave-actual" formControlName="actual" type="password" autocomplete="current-password">
+            <app-error-campo [control]="clave.controls.actual" />
+          </div>
+          <div class="campo" [appCampo]="clave.controls.nueva">
+            <label for="clave-nueva">Nueva contraseña *</label>
+            <input id="clave-nueva" formControlName="nueva" type="password" autocomplete="new-password">
+            <app-error-campo [control]="clave.controls.nueva" />
+          </div>
+          <div class="campo" [appCampo]="clave.controls.confirmar">
+            <label for="clave-confirmar">Confirmar contraseña *</label>
+            <input id="clave-confirmar" formControlName="confirmar" type="password" autocomplete="new-password">
+            <app-error-campo [control]="clave.controls.confirmar" />
+          </div>
+        </div>
+        <p class="ayuda pequeno texto-sec">Mínimo 8 caracteres, con una mayúscula, una minúscula y un número.</p>
+        <div class="botones">
+          <button type="submit" class="btn btn-primario" [disabled]="guardandoClave()">
+            @if (guardandoClave()) { <span class="spinner spinner--chico spinner--claro" aria-hidden="true"></span> Actualizando… } @else { Actualizar contraseña }
+          </button>
+        </div>
+      </form>
+    </section>
 
-<section class="tarjeta" aria-labelledby="titulo-preferencias">
-  <h2 id="titulo-preferencias" class="titulo-3">Preferencias de comunicación</h2>
-  <form class="formulario" (submit)="$event.preventDefault()">
-    <label class="interruptor">
-      <span>Recibir ofertas y novedades por correo</span>
-      <input type="checkbox" name="ofertas" checked>
-      <span class="interruptor__pista" aria-hidden="true"></span>
-    </label>
-    <label class="interruptor">
-      <span>Avisos del estado de mis pedidos</span>
-      <input type="checkbox" name="avisosPedidos" checked>
-      <span class="interruptor__pista" aria-hidden="true"></span>
-    </label>
-  </form>
-</section>
+    @if (!sesion.esPersonal()) {
+      <section class="tarjeta zona-peligro" aria-labelledby="titulo-eliminar">
+        <h2 id="titulo-eliminar" class="titulo-3">Eliminar mi cuenta</h2>
+        <p class="texto-sec">Se borran tus datos personales, direcciones sin pedidos, favoritos y reseñas. Los pedidos pendientes de pago se cancelan. Los pedidos pagados se siguen enviando. Esta acción no se puede deshacer.</p>
+        <div class="botones">
+          <button type="button" class="btn btn-peligro" (click)="abrirEliminar()"><app-icono nombre="basura" [tamano]="16" /> Eliminar cuenta</button>
+        </div>
+      </section>
+    }
+  }
+}
+
+@if (eliminarAbierto()) {
+  <app-modal titulo="¿Eliminar tu cuenta?" subtitulo="Esta acción no se puede deshacer" [ancho]="480" (cerrar)="eliminarAbierto.set(false)">
+    <form class="formulario" [formGroup]="eliminar" (ngSubmit)="confirmarEliminar()" novalidate>
+      @if (errorEliminar()) {
+        <p class="aviso aviso-error" role="alert"><app-icono nombre="x-circulo" [tamano]="18" /> {{ errorEliminar() }}</p>
+      }
+      <div class="campo" [appCampo]="eliminar.controls.contrasena">
+        <label for="eliminar-clave">Tu contraseña *</label>
+        <input id="eliminar-clave" type="password" formControlName="contrasena" autocomplete="current-password">
+        <app-error-campo [control]="eliminar.controls.contrasena" />
+      </div>
+      <div class="campo" [appCampo]="eliminar.controls.confirmacion">
+        <label for="eliminar-confirmacion">Escribe ELIMINAR para confirmar *</label>
+        <input id="eliminar-confirmacion" formControlName="confirmacion" autocomplete="off" maxlength="20">
+        <app-error-campo [control]="eliminar.controls.confirmacion" />
+      </div>
+      <div class="modal__acciones">
+        <button type="button" class="btn btn-secundario" (click)="eliminarAbierto.set(false)">Cancelar</button>
+        <button type="submit" class="btn btn-peligro" [disabled]="eliminando()">
+          @if (eliminando()) { <span class="spinner spinner--chico spinner--claro" aria-hidden="true"></span> Eliminando… } @else { Eliminar definitivamente }
+        </button>
+      </div>
+    </form>
+  </app-modal>
+}

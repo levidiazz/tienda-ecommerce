@@ -4,14 +4,23 @@
       <h1 id="titulo-recuperar" class="titulo-1">Recuperar contraseña</h1>
       <p class="texto-sec">Escribe tu correo y te enviaremos un enlace para crear una nueva.</p>
     </header>
-    <form class="formulario" (submit)="$event.preventDefault()">
-      <div class="campo">
-        <label for="rec-correo">Correo electrónico *</label>
-        <input id="rec-correo" name="correo" type="email" autocomplete="email" maxlength="150" required>
-      </div>
-      <button type="submit" class="btn btn-primario btn-bloque">Enviar enlace</button>
-    </form>
-    <p class="aviso aviso-exito"><app-icono nombre="correo" [tamano]="18" /> Si el correo está registrado, recibirás el enlace en unos minutos.</p>
+    @if (error()) {
+      <p class="aviso aviso-error" role="alert"><app-icono nombre="x-circulo" [tamano]="18" /> {{ error() }}</p>
+    }
+    @if (mensaje()) {
+      <p class="aviso aviso-exito" role="status"><app-icono nombre="correo" [tamano]="18" /> {{ mensaje() }}</p>
+    } @else {
+      <form class="formulario" [formGroup]="formulario" (ngSubmit)="enviar()" novalidate>
+        <div class="campo" [appCampo]="formulario.controls.email">
+          <label for="rec-correo">Correo electrónico *</label>
+          <input id="rec-correo" formControlName="email" type="email" autocomplete="email" maxlength="120">
+          <app-error-campo [control]="formulario.controls.email" />
+        </div>
+        <button type="submit" class="btn btn-primario btn-bloque" [disabled]="enviando()">
+          @if (enviando()) { <span class="spinner spinner--chico spinner--claro" aria-hidden="true"></span> Enviando… } @else { Enviar enlace }
+        </button>
+      </form>
+    }
     <p class="acceso__pie"><a routerLink="/cuenta/iniciar-sesion">Volver a iniciar sesión</a></p>
   </section>
 </div>

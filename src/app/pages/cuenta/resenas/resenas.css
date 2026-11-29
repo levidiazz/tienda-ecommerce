@@ -31,3 +31,10 @@
     flex-wrap: wrap;
   }
 }
+.estrellas-entrada { display: inline-flex; flex-direction: row-reverse; gap: 4px; }
+.estrellas-entrada input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.estrellas-entrada label { font-size: 32px; color: #d4d4d4; cursor: pointer; line-height: 1; }
+.estrellas-entrada input:checked ~ label, .estrellas-entrada label:hover, .estrellas-entrada label:hover ~ label { color: var(--estrella); }
+.estrellas-entrada input:focus-visible + label { outline: 2px solid var(--primario); }
+.calificar { border: 0; padding: 0; margin: 0; }
+.acciones-resena { display: flex; flex-direction: column; gap: 6px; }

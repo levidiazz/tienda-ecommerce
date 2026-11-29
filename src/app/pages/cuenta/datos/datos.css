@@ -13,3 +13,6 @@ h2 {
   display: flex;
   justify-content: flex-end;
 }
+
+.zona-peligro { border-color: var(--error); }
+.zona-peligro h2 { color: var(--error); }

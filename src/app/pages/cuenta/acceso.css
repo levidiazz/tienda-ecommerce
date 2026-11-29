@@ -9,3 +9,7 @@
 .separador::before, .separador::after { content: ''; flex: 1; height: 1px; background: var(--borde); }
 .campo-clave { position: relative; }
 @media (max-width: 600px) { .acceso__tarjeta { padding: 24px 18px; border: 0; } .acceso { padding-top: 24px; } }
+.con-boton { position: relative; display: flex; }
+.con-boton input { flex: 1; padding-right: 48px; }
+.con-boton .ver { position: absolute; right: 0; top: 0; height: 100%; width: 46px; display: inline-flex; align-items: center; justify-content: center; background: none; border: 0; cursor: pointer; color: var(--texto-sec); }
+.campo.invalido .con-boton input { border-color: var(--error); border-width: 2px; }

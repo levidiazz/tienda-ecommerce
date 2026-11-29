@@ -140,3 +140,8 @@ dl .total {
     display: none;
   }
 }
+.pendiente { align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
+.pendiente span { flex: 1; min-width: 200px; }
+@media print {
+  .volver, .acciones .btn, .pendiente, .lateral > a { display: none !important; }
+}
