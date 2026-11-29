@@ -1,0 +1,172 @@
+PRUEBAS DEL FRONT CONECTADO AL BACKEND
+Equipo 3 · Programación Web · ITO
+
+Cómo hacerlas: en el navegador, con el front abierto (local o en
+Cloudflare). Contraseña de todas las cuentas: Tienda2026.
+Cada prueba dice qué hacer → qué debe salir. Estas mismas pruebas se
+corrieron automáticamente (106 de 106 correctas).
+
+--------------------------------------------------------------------
+A. TIENDA PÚBLICA
+--------------------------------------------------------------------
+1. Abrir /#/catalogo → se ven los productos de la base de datos.
+2. Menú "Ropa" → solo productos de Ropa (los nombres del menú vienen de
+   GET /api/categorias).
+3. Filtros: Precio mín 500 y máx 100 → "Aplicar" → error "El precio
+   mínimo no puede ser mayor que el máximo".
+4. Precio mín 12.345 → error "máximo 2 decimales".
+5. Escribir en la URL /#/catalogo?categoria=abc → aviso rojo con el
+   mensaje 400 del backend.
+6. Buscar  <script>  en el buscador → "Máximo 60 caracteres y sin < >".
+7. Buscar "playera" → resultados.  Buscar "zzzzzz" → estado vacío
+   "Sin resultados".
+8. /#/producto/NOEXISTE-99 → pantalla 404 (el backend respondió 404).
+9. /#/cualquier-cosa → pantalla 404 (ruta que no existe).
+10. Apagar el backend (Stop en NetBeans) y recargar el catálogo → aviso
+    "No pudimos conectar con el servidor" con botón Reintentar.
+    Prender el backend y dar Reintentar → vuelven los productos.
+
+--------------------------------------------------------------------
+B. SESIÓN Y PERMISOS
+--------------------------------------------------------------------
+11. Sin iniciar sesión abrir /#/cuenta/pedidos → manda a "Iniciar
+    sesión" con el aviso "Inicia sesión para continuar".
+12. "Entrar" con todo vacío → "Escribe tu correo" / "Escribe tu contraseña".
+13. Correo  carlos@  → "Escribe un correo válido".
+14. carlos@correo.com con contraseña Equivocada1 → aviso 401 "Correo o
+    contraseña incorrectos".
+15. 5 intentos fallidos seguidos → aviso 429 "Demasiados intentos".
+16. Contraseña correcta → regresa a la página que pedías (Mis pedidos).
+17. Con carlos (cliente) abrir /#/admin → pantalla 403 "No tienes permiso".
+18. Con sesión abierta, borrar las cookies del sitio (F12 → Application →
+    Cookies → borrar JSESSIONID) y entrar a "Mis direcciones" → ventana
+    "Tu sesión expiró" → botón Iniciar sesión.
+
+--------------------------------------------------------------------
+C. REGISTRO Y DATOS
+--------------------------------------------------------------------
+19. Crear cuenta con apellidos "Front 2" → "Solo letras…".
+20. Teléfono 95112 → "Escribe 10 dígitos".
+21. Fecha de nacimiento 2020 → "La edad debe estar entre 13 y 120 años".
+22. Contraseña "debil" → "Debe tener entre 8 y 72 caracteres".
+23. Confirmación distinta → "Las contraseñas no coinciden".
+24. Sin marcar términos → "Debes aceptar los términos".
+25. Correo carlos@correo.com (ya existe) → aviso 409 "Ya existe una
+    cuenta con ese correo".
+26. Mis datos → cambiar teléfono → "Tus datos se guardaron".
+27. Cambiar contraseña con la actual equivocada → aviso 400 "La
+    contraseña actual no es correcta".
+
+--------------------------------------------------------------------
+D. COMPRA COMPLETA (como carlos)
+--------------------------------------------------------------------
+28. Playera bordada → "Agregar al carrito" sin talla → "Elige talla…".
+29. Cantidad 99 → "Debe estar entre 1 y …" (según el stock real).
+30. Elegir talla M → agregar → aviso "se agregó al carrito" y el
+    contador del carrito sube.
+31. Carrito: escribir "abc" en cantidad → error y no deja pagar.
+32. Proceder al pago → Dirección: "Agregar nueva dirección" vacía →
+    todos los campos obligatorios en rojo.
+33. C.P. 680 → "El código postal tiene 5 dígitos";
+    ciudad "Oaxaca123" → "Solo letras…".
+34. Datos correctos → la dirección se guarda y queda seleccionada.
+35. Pago con tarjeta 4242 4242 4242 4241 → "El número de tarjeta no es
+    válido" (algoritmo de Luhn, igual que el backend).
+36. Titular "Carlos 123" → "Solo letras…"; vencimiento 01/20 → "La
+    tarjeta está vencida"; CVV 12 → "3 o 4 dígitos".
+37. PayPal con folio "abc" → "Entre 8 y 40 mayúsculas…".
+38. Tarjeta 4242 4242 4242 4242, 12/30, 123 → Revisar pedido.
+39. "Pagar" sin aceptar términos → "Acepta los términos".
+40. Aceptar y pagar → pantalla "Procesando" (pedido → pago →
+    comprobante) → "¡Gracias por tu compra!" con referencia **** 4242.
+41. "Ver mi pedido" → detalle en estado Pagado. El carrito queda vacío.
+42. /#/cuenta/pedidos/999999 → pantalla 404 (no es tuyo o no existe).
+43. Pedir más piezas de las que hay en stock (otro navegador compró
+    antes) → pantalla "No pudimos procesar tu pago" con el mensaje 409
+    del backend.
+44. Con un menor de 18 comprar el Mezcal → mensaje del backend "solo se
+    vende a mayores de 18 años".
+45. Pedido pendiente → "Cancelar pedido" → confirmación → Cancelado
+    (el stock regresa).
+
+--------------------------------------------------------------------
+E. RESEÑAS Y FAVORITOS
+--------------------------------------------------------------------
+46. Corazón de un producto sin sesión → manda a iniciar sesión.
+47. Con sesión → "Se guardó en tus favoritos"; aparece en Mis favoritos.
+48. Escribir reseña de un producto que NO te han entregado → aviso 403
+    "Solo puedes opinar sobre productos que ya te entregamos".
+49. Mis reseñas → "Por calificar" (productos entregados) → Calificar sin
+    estrellas → "Elige de 1 a 5 estrellas"; comentario con < > → error.
+
+--------------------------------------------------------------------
+F. PANEL DE ADMINISTRACIÓN (admin@tienda.com)
+--------------------------------------------------------------------
+50. Dashboard con ventas, pedidos, clientes, gráfica de 7 días, más
+    vendidos y stock bajo (GET /api/admin/dashboard).
+51. Nuevo producto vacío → todos los obligatorios en rojo.
+52. SKU "ropa_099" → "Mayúsculas y números separados por guiones".
+53. Precio 599.999 → "máximo 2 decimales".
+54. Oferta 700 con precio 599 → "El precio de oferta debe ser menor".
+55. Imagen "javascript:alert(1)" → "Usa img/nombre.jpg o https://".
+56. Tipo "Talla" → aparece la tabla de variantes y el stock general se
+    bloquea. Stock -4 → error. Variante sin talla → "Obligatorio".
+57. Con SKU ROPA-099 (ROPA-003 ya existe en los datos nuevos), guardar con 2 variantes → aparece en la tabla.
+58. Crear otro con el mismo SKU → aviso 409 "Ya existe un producto…".
+59. Editar → agregar una variante y cambiar stock → se suma bien.
+60. Desactivar → queda "Inactivo" y en la tienda da 404.
+61. Categorías: subcategoría "Sudaderas 2" → "Solo letras…";
+    "Sudaderas" → se crea.
+62. Eliminar "Electrónica" (tiene productos) → aviso 409.
+63. Proveedor con RFC "ABC123" → error de RFC; correo "ventas@" →
+    error; teléfono "951-123" → error. Datos buenos → se crea.
+64. Pedidos → pestaña "Pagado" → solo pagados. Abrir uno → "Enviado"
+    sin paquetería ni guía → ambos obligatorios; guía "AB" → error.
+    Con Estafeta y EST-778899 → el pedido pasa a Enviado.
+65. Fechas "desde" mayor que "hasta" → "La fecha inicial no puede ser
+    posterior a la final".
+66. Exportar (productos, pedidos, pagos, proveedores) → descarga CSV.
+67. Usuarios: bloquearte a ti mismo → aviso 409 "No puedes cambiar tu
+    propio rol o estado". Bloquear a jose → "Bloqueado".
+68. jose intenta iniciar sesión → aviso 403 "Tu cuenta está desactivada".
+69. Con laura (empleado) intentar bloquear a alguien → aviso 403 "Solo
+    un administrador puede cambiar usuarios".
+70. Reseñas: eliminar una → desaparece de la tabla y de la tienda.
+
+--------------------------------------------------------------------
+G. ELIMINAR CUENTA (nuevo)
+--------------------------------------------------------------------
+71. Entra como admin@tienda.com → Mi cuenta → Datos de la cuenta → NO
+    aparece "Eliminar mi cuenta" (el personal no se borra desde ahí).
+72. Entra como sofia@correo.com → Datos de la cuenta → abajo aparece el
+    recuadro rojo "Eliminar mi cuenta" → botón "Eliminar cuenta".
+73. En la ventana, "Eliminar definitivamente" sin llenar nada → los dos
+    campos en rojo.
+74. Escribe "eliminar" (minúsculas) → "Escribe ELIMINAR en mayúsculas".
+75. Contraseña Otra12345 + ELIMINAR → aviso 400 "La contraseña no es
+    correcta" (lo responde DELETE /api/perfil).
+76. Contraseña Tienda2026 + ELIMINAR → aviso "Tu cuenta se eliminó",
+    se cierra la sesión, el carrito se vacía y regresa al inicio.
+77. Intentar entrar otra vez con sofia@correo.com → aviso 401.
+78. En el panel (admin) → Pedidos: el pedido pendiente de Sofía quedó
+    "Cancelado" y el stock del tapete de yoga regresó. Sus pedidos ya
+    pagados siguen ahí a nombre de "Cuenta eliminada" para poder
+    enviarlos. En Usuarios aparece "Cuenta eliminada" bloqueada.
+    (Después de esta prueba, vuelve a correr 01, 02 y 03 si quieres
+    tener a Sofía otra vez.)
+
+--------------------------------------------------------------------
+H. DATOS NUEVOS (nuevo)
+--------------------------------------------------------------------
+79. Catálogo → hay 9 categorías: además de las de antes salen Deportes,
+    Belleza y cuidado personal y Artesanías, cada una con subcategorías.
+80. Cada producto tiene su propia foto (ya no se repite la foto de
+    portada en la bocina ni en los sartenes).
+81. diego@correo.com (nació en 2010) → agrega "Mezcal espadín" al
+    carrito → al pagar sale el aviso 400 "El producto BEB-001 solo se
+    vende a mayores de 18 años".
+82. roberto@correo.com → aviso 403 "Tu cuenta está desactivada".
+83. Panel → Dashboard: la gráfica y "más vendidos" ya tienen datos de
+    los últimos 60 días. Pedidos: hay pendientes, pagados, enviados,
+    entregados y cancelados. Reseñas: 47.
+
