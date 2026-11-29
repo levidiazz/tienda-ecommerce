@@ -7,3 +7,7 @@
 .categoria footer { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--borde); justify-content: flex-end; }
 @media (max-width: 1100px) { .categorias { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 700px) { .categorias { grid-template-columns: 1fr; } }
+.chip.sub { gap: 6px; padding-right: 6px; }
+.chip .enlace, .chip .quitar { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; display: inline-flex; align-items: center; }
+.chip .enlace:hover { text-decoration: underline; }
+.agregar-sub { border-style: dashed; cursor: pointer; gap: 4px; }

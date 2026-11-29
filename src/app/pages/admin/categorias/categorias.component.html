@@ -3,55 +3,82 @@
     <h1 class="titulo-1">Categorías</h1>
     <p class="texto-sec">Organiza el catálogo en categorías y subcategorías</p>
   </div>
-  <button type="button" class="btn btn-primario" (click)="formularioAbierto.set(true)"><app-icono nombre="mas" [tamano]="16" /> Nueva categoría</button>
+  <button type="button" class="btn btn-primario" (click)="nueva()"><app-icono nombre="mas" [tamano]="16" /> Nueva categoría</button>
 </header>
 
-<ul class="categorias">
-  @for (c of categorias; track c.slug) {
-    <li>
-      <article class="tarjeta categoria">
-        <header>
-          <h2 class="titulo-3"><app-icono nombre="etiqueta" [tamano]="18" /> {{ c.nombre }}</h2>
-          <span class="insignia insignia-suave">{{ conteo(c.slug) }} productos</span>
-        </header>
-        <p class="pequeno texto-sec">/{{ c.slug }}</p>
-        <ul class="subcategorias">
-          @for (s of c.subcategorias; track s) {
-            <li class="chip">{{ s }}</li>
-          }
-        </ul>
-        <footer class="acciones-tabla">
-          <button type="button" class="btn-icono" [attr.aria-label]="'Editar ' + c.nombre" (click)="formularioAbierto.set(true)"><app-icono nombre="editar" [tamano]="16" /></button>
-          <button type="button" class="btn-icono" [attr.aria-label]="'Eliminar ' + c.nombre"><app-icono nombre="basura" [tamano]="16" /></button>
-        </footer>
-      </article>
-    </li>
+@switch (categorias.estado()) {
+  @case ('cargando') { <app-cargando texto="Cargando categorías…" /> }
+  @case ('error') { <app-error-carga [error]="categorias.error()" (reintentar)="categorias.cargar()" /> }
+  @default {
+    <ul class="categorias">
+      @for (c of categorias.datos(); track c.idCategoria) {
+        <li>
+          <article class="tarjeta categoria">
+            <header>
+              <h2 class="titulo-3"><app-icono nombre="etiqueta" [tamano]="18" /> {{ c.nombre }}</h2>
+              <span class="insignia insignia-suave">{{ c.totalProductos ?? 0 }} productos</span>
+            </header>
+            @if (c.descripcion) { <p class="pequeno texto-sec">{{ c.descripcion }}</p> }
+            <ul class="subcategorias">
+              @for (s of c.subcategorias; track s.idSubcategoria) {
+                <li class="chip sub">
+                  <button type="button" class="enlace" (click)="editarSubcategoria(s)" [attr.aria-label]="'Editar subcategoría ' + s.nombre">{{ s.nombre }}</button>
+                  <button type="button" class="quitar" (click)="eliminar.set({ tipo: 'subcategoria', id: s.idSubcategoria!, nombre: s.nombre })" [attr.aria-label]="'Eliminar subcategoría ' + s.nombre"><app-icono nombre="cerrar" [tamano]="12" [grosor]="2.4" /></button>
+                </li>
+              }
+              <li><button type="button" class="chip agregar-sub" (click)="nueva(c)"><app-icono nombre="mas" [tamano]="12" /> Subcategoría</button></li>
+            </ul>
+            <footer class="acciones-tabla">
+              <button type="button" class="btn-icono" [attr.aria-label]="'Editar ' + c.nombre" (click)="editarCategoria(c)"><app-icono nombre="editar" [tamano]="16" /></button>
+              <button type="button" class="btn-icono" [attr.aria-label]="'Eliminar ' + c.nombre" (click)="eliminar.set({ tipo: 'categoria', id: c.idCategoria!, nombre: c.nombre })"><app-icono nombre="basura" [tamano]="16" /></button>
+            </footer>
+          </article>
+        </li>
+      }
+    </ul>
   }
-</ul>
+}
 
-@if (formularioAbierto()) {
-  <app-modal titulo="Categoría" [ancho]="520" (cerrar)="formularioAbierto.set(false)">
-    <form class="formulario" (submit)="$event.preventDefault(); formularioAbierto.set(false)">
-      <div class="campo">
+@if (modal(); as m) {
+  <app-modal [titulo]="m.categoria ? 'Editar categoría' : m.subcategoria ? 'Editar subcategoría' : 'Nueva categoría o subcategoría'" [ancho]="520" (cerrar)="modal.set(null)">
+    <form class="formulario" [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+      @if (error()) {
+        <p class="aviso aviso-error" role="alert"><app-icono nombre="x-circulo" [tamano]="18" /> {{ error() }}</p>
+      }
+      <div class="campo" [appCampo]="formulario.controls.nombre">
         <label for="cat-nombre">Nombre *</label>
-        <input id="cat-nombre" name="nombre" maxlength="80" required>
+        <input id="cat-nombre" formControlName="nombre" maxlength="60">
+        <app-error-campo [control]="formulario.controls.nombre" />
       </div>
-      <div class="campo">
-        <label for="cat-padre">Categoría padre</label>
-        <select id="cat-padre" name="padre">
-          <option value="">Ninguna (categoría principal)</option>
-          @for (c of categorias; track c.slug) { <option [value]="c.slug">{{ c.nombre }}</option> }
-        </select>
-      </div>
-      <div class="campo">
+      @if (!m.categoria) {
+        <div class="campo">
+          <label for="cat-padre">Categoría padre</label>
+          <select id="cat-padre" formControlName="padre">
+            @if (!m.subcategoria) { <option value="">Ninguna (categoría principal)</option> }
+            @for (c of categorias.datos(); track c.idCategoria) { <option [value]="'' + c.idCategoria">{{ c.nombre }}</option> }
+          </select>
+          <span class="ayuda">Si eliges una, se guarda como subcategoría.</span>
+        </div>
+      }
+      <div class="campo" [appCampo]="formulario.controls.descripcion">
         <label for="cat-descripcion">Descripción</label>
-        <textarea id="cat-descripcion" name="descripcion" rows="3" maxlength="255"></textarea>
+        <textarea id="cat-descripcion" formControlName="descripcion" rows="3" maxlength="200"></textarea>
+        <app-error-campo [control]="formulario.controls.descripcion" />
       </div>
-      <label class="interruptor"><span>Visible en la tienda</span><input type="checkbox" name="activa" checked><span class="interruptor__pista" aria-hidden="true"></span></label>
       <div class="modal__acciones">
-        <button type="button" class="btn btn-secundario" (click)="formularioAbierto.set(false)">Cancelar</button>
-        <button type="submit" class="btn btn-primario">Guardar</button>
+        <button type="button" class="btn btn-secundario" (click)="modal.set(null)">Cancelar</button>
+        <button type="submit" class="btn btn-primario" [disabled]="guardando()">Guardar</button>
       </div>
     </form>
+  </app-modal>
+}
+
+@if (eliminar(); as e) {
+  <app-modal [titulo]="'¿Eliminar ' + (e.tipo === 'categoria' ? 'categoría' : 'subcategoría') + '?'" [subtitulo]="e.nombre" [ancho]="440" (cerrar)="eliminar.set(null)">
+    <p class="texto-sec">Solo se puede eliminar si no tiene productos. Esta acción no se puede deshacer.</p>
+    <div class="modal__acciones">
+      <button type="button" class="btn btn-secundario" (click)="eliminar.set(null)">Cancelar</button>
+      <button type="button" class="btn btn-peligro" [disabled]="guardando()" (click)="confirmarEliminar()">Eliminar</button>
+    </div>
   </app-modal>
 }

@@ -3,52 +3,70 @@
     <h1 class="titulo-1">Pagos</h1>
     <p class="texto-sec">Transacciones con tarjeta y PayPal</p>
   </div>
-  <button type="button" class="btn btn-secundario"><app-icono nombre="descargar" [tamano]="16" /> Exportar</button>
+  <button type="button" class="btn btn-secundario" (click)="exportar()" [disabled]="!visibles().length"><app-icono nombre="descargar" [tamano]="16" /> Exportar</button>
 </header>
 
-<section class="kpis" aria-label="Resumen de pagos">
-  <article class="kpi"><span class="pequeno texto-sec">Cobrado</span><strong>{{ 17391 | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</strong><span class="sube">3 aprobados</span></article>
-  <article class="kpi"><span class="pequeno texto-sec">Pendiente</span><strong>{{ 1197 | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</strong><span class="texto-sec pequeno">1 pago</span></article>
-  <article class="kpi"><span class="pequeno texto-sec">Rechazado</span><strong>{{ 599 | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</strong><span class="baja">1 pago</span></article>
-  <article class="kpi"><span class="pequeno texto-sec">Tasa de aprobación</span><strong>80%</strong><span class="sube">▲ 5%</span></article>
-</section>
+@switch (pagos.estado()) {
+  @case ('cargando') { <app-cargando texto="Cargando pagos…" /> }
+  @case ('error') { <app-error-carga [error]="pagos.error()" (reintentar)="pagos.cargar()" /> }
+  @default {
+    <section class="kpis" aria-label="Resumen de pagos">
+      <article class="kpi"><span class="pequeno texto-sec">Cobrado</span><strong>{{ totales().cobrado | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</strong><span class="sube">{{ totales().aprobados }} aprobados</span></article>
+      <article class="kpi"><span class="pequeno texto-sec">Reembolsado</span><strong>{{ totales().reembolsado | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</strong><span class="texto-sec pequeno">{{ totales().reembolsados }} pagos</span></article>
+      <article class="kpi"><span class="pequeno texto-sec">Rechazado</span><strong>{{ totales().rechazado | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</strong><span class="baja">{{ totales().rechazados }} pagos</span></article>
+      <article class="kpi"><span class="pequeno texto-sec">Tasa de aprobación</span><strong>{{ totales().tasa }}%</strong><span class="texto-sec pequeno">del total de pagos</span></article>
+    </section>
 
-<form class="barra-herramientas filtros" role="search" (submit)="$event.preventDefault()">
-  <label class="buscador-panel">
-    <app-icono nombre="buscar" [tamano]="16" />
-    <span class="sr-only">Buscar pago</span>
-    <input type="search" name="q" placeholder="Referencia o número de pedido">
-  </label>
-  <label class="sr-only" for="pagos-metodo">Método</label>
-  <select id="pagos-metodo" class="selector" name="metodo"><option value="">Todos los métodos</option><option>Tarjeta</option><option>PayPal</option></select>
-  <label class="sr-only" for="pagos-estado">Estado</label>
-  <select id="pagos-estado" class="selector" name="estado"><option value="">Todos los estados</option><option>Aprobado</option><option>Pendiente</option><option>Rechazado</option></select>
-</form>
+    <form class="barra-herramientas filtros" role="search" (submit)="$event.preventDefault()">
+      <label class="buscador-panel">
+        <app-icono nombre="buscar" [tamano]="16" />
+        <span class="sr-only">Buscar pago</span>
+        <input type="search" placeholder="Referencia, pedido o cliente" maxlength="60" (input)="q.set($any($event.target).value)">
+      </label>
+      <label class="sr-only" for="pagos-metodo">Método</label>
+      <select id="pagos-metodo" class="selector" (change)="metodo.set($any($event.target).value)">
+        <option value="">Todos los métodos</option>
+        @for (m of metodos(); track m) { <option [value]="m">{{ m }}</option> }
+      </select>
+      <label class="sr-only" for="pagos-estado">Estado</label>
+      <select id="pagos-estado" class="selector" (change)="estado.set($any($event.target).value)">
+        <option value="">Todos los estados</option>
+        <option value="aprobado">Aprobado</option>
+        <option value="rechazado">Rechazado</option>
+        <option value="reembolsado">Reembolsado</option>
+      </select>
+    </form>
 
-<div class="tabla-envoltura">
-  <table class="tabla">
-    <caption class="sr-only">Listado de pagos</caption>
-    <thead>
-      <tr>
-        <th scope="col">Referencia</th>
-        <th scope="col">Pedido</th>
-        <th scope="col">Fecha</th>
-        <th scope="col">Método</th>
-        <th scope="col">Estado</th>
-        <th scope="col" class="num">Monto</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (p of pagos; track p.referencia) {
-        <tr>
-          <td><strong>{{ p.referencia }}</strong></td>
-          <td>#{{ p.pedido }}</td>
-          <td>{{ p.fecha }}</td>
-          <td><div class="celda-usuario"><div><strong>{{ p.metodo }}</strong><span class="pequeno texto-sec">{{ p.detalle }}</span></div></div></td>
-          <td><span class="insignia" [class]="'estado--' + p.clase">{{ p.estado }}</span></td>
-          <td class="num"><strong>{{ p.monto | currency: 'MXN' : 'symbol-narrow' }}</strong></td>
-        </tr>
-      }
-    </tbody>
-  </table>
-</div>
+    @if (visibles().length === 0) {
+      <app-estado-vacio icono="tarjeta" titulo="Sin pagos" texto="No hay pagos con estos filtros." />
+    } @else {
+      <div class="tabla-envoltura">
+        <table class="tabla">
+          <caption class="sr-only">Listado de pagos</caption>
+          <thead>
+            <tr>
+              <th scope="col">Referencia</th>
+              <th scope="col">Pedido</th>
+              <th scope="col">Fecha</th>
+              <th scope="col">Método</th>
+              <th scope="col">Estado</th>
+              <th scope="col" class="num">Monto</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of visibles(); track p.idPago) {
+              <tr>
+                <td><strong>{{ p.referencia }}</strong></td>
+                <td>#{{ p.idPedido }}<br><span class="pequeno texto-sec">{{ p.cliente }}</span></td>
+                <td>{{ p.fechaPago | date: 'd MMM y HH:mm' }}</td>
+                <td>{{ p.metodo }}</td>
+                <td><span class="insignia" [class]="'estado--' + clase(p.estado)">{{ p.estado }}</span></td>
+                <td class="num"><strong>{{ p.monto | currency: 'MXN' : 'symbol-narrow' }}</strong></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+}

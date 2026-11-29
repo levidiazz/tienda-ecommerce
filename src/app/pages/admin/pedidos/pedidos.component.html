@@ -1,104 +1,142 @@
 <header class="cabecera-pagina">
   <div>
     <h1 class="titulo-1">Pedidos</h1>
-    <p class="texto-sec">{{ pedidos.length }} pedidos este mes</p>
+    <p class="texto-sec">{{ visibles().length }} pedidos</p>
   </div>
-  <button type="button" class="btn btn-secundario"><app-icono nombre="descargar" [tamano]="16" /> Exportar</button>
+  <button type="button" class="btn btn-secundario" (click)="exportar()" [disabled]="!visibles().length"><app-icono nombre="descargar" [tamano]="16" /> Exportar</button>
 </header>
 
 <div class="pestanas" role="group" aria-label="Filtrar por estado">
-  @for (f of filtros; track f; let primero = $first) {
-    <button type="button" [class.activa]="primero" [attr.aria-pressed]="primero">{{ f }}</button>
+  @for (f of filtros; track f.valor) {
+    <button type="button" [class.activa]="estadoFiltro() === f.valor" [attr.aria-pressed]="estadoFiltro() === f.valor" (click)="estadoFiltro.set(f.valor)">{{ f.texto }}</button>
   }
 </div>
 
-<form class="barra-herramientas" role="search" (submit)="$event.preventDefault()">
-  <label class="buscador-panel">
+<form class="barra-herramientas" role="search" [formGroup]="busqueda" (submit)="$event.preventDefault()" novalidate>
+  <label class="buscador-panel" [class.invalido]="busqueda.controls.q.invalid">
     <app-icono nombre="buscar" [tamano]="16" />
     <span class="sr-only">Buscar pedido</span>
-    <input type="search" name="q" placeholder="Número de pedido o cliente">
+    <input type="search" formControlName="q" placeholder="Número de pedido, cliente o correo" maxlength="60">
   </label>
   <label class="sr-only" for="pedidos-desde">Desde</label>
-  <input id="pedidos-desde" class="selector" type="date" name="desde">
+  <input id="pedidos-desde" class="selector" type="date" formControlName="desde" [class.invalido]="busqueda.errors?.['rango']">
   <label class="sr-only" for="pedidos-hasta">Hasta</label>
-  <input id="pedidos-hasta" class="selector" type="date" name="hasta">
+  <input id="pedidos-hasta" class="selector" type="date" formControlName="hasta" [class.invalido]="busqueda.errors?.['rango']">
 </form>
+@if (busqueda.errors?.['rango']) { <p class="error-busqueda" role="alert">{{ busqueda.errors?.['rango'] }}</p> }
+@if (busqueda.controls.q.invalid) { <p class="error-busqueda" role="alert">La búsqueda admite hasta 60 caracteres y no puede llevar &lt; &gt;.</p> }
 
-<div class="tabla-envoltura">
-  <table class="tabla">
-    <caption class="sr-only">Listado de pedidos</caption>
-    <thead>
-      <tr>
-        <th scope="col">Pedido</th>
-        <th scope="col">Cliente</th>
-        <th scope="col">Fecha</th>
-        <th scope="col" class="num">Productos</th>
-        <th scope="col">Pago</th>
-        <th scope="col">Estado</th>
-        <th scope="col" class="num">Total</th>
-        <th scope="col"><span class="sr-only">Acciones</span></th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (p of pedidos; track p.numero) {
-        <tr>
-          <td><strong>#{{ p.numero }}</strong></td>
-          <td><div class="celda-usuario"><div><strong>{{ p.cliente }}</strong><span class="pequeno texto-sec">{{ p.correo }}</span></div></div></td>
-          <td>{{ p.fecha }}</td>
-          <td class="num">{{ p.productos }}</td>
-          <td>{{ p.metodo }}</td>
-          <td><span class="insignia" [class]="'estado--' + p.estado">{{ p.estadoTexto }}</span></td>
-          <td class="num"><strong>{{ p.total | currency: 'MXN' : 'symbol-narrow' }}</strong></td>
-          <td><button type="button" class="btn-icono" [attr.aria-label]="'Ver pedido ' + p.numero" (click)="detalle.set(p)"><app-icono nombre="ojo" [tamano]="16" /></button></td>
-        </tr>
-      }
-    </tbody>
-  </table>
-</div>
+@switch (pedidos.estado()) {
+  @case ('cargando') { <app-cargando texto="Cargando pedidos…" /> }
+  @case ('error') { <app-error-carga [error]="pedidos.error()" (reintentar)="pedidos.cargar()" /> }
+  @default {
+    @if (visibles().length === 0) {
+      <app-estado-vacio icono="recibo" titulo="Sin pedidos" texto="No hay pedidos con estos filtros." />
+    } @else {
+      <div class="tabla-envoltura">
+        <table class="tabla">
+          <caption class="sr-only">Listado de pedidos</caption>
+          <thead>
+            <tr>
+              <th scope="col">Pedido</th>
+              <th scope="col">Cliente</th>
+              <th scope="col">Fecha</th>
+              <th scope="col" class="num">Artículos</th>
+              <th scope="col">Pago</th>
+              <th scope="col">Estado</th>
+              <th scope="col" class="num">Total</th>
+              <th scope="col"><span class="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of visibles(); track p.idPedido) {
+              <tr>
+                <td><strong>#{{ p.idPedido }}</strong></td>
+                <td><div class="celda-usuario"><div><strong>{{ p.cliente }}</strong><span class="pequeno texto-sec">{{ p.email }}</span></div></div></td>
+                <td>{{ p.fechaPedido | date: 'd MMM y' }}</td>
+                <td class="num">{{ p.totalArticulos }}</td>
+                <td>{{ p.metodoPago || '—' }}</td>
+                <td><span class="insignia" [class]="'estado--' + p.estado">{{ estados[p.estado] }}</span></td>
+                <td class="num"><strong>{{ p.total | currency: 'MXN' : 'symbol-narrow' }}</strong></td>
+                <td><button type="button" class="btn-icono" [attr.aria-label]="'Ver pedido ' + p.idPedido" (click)="abrir(p.idPedido)"><app-icono nombre="ojo" [tamano]="16" /></button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+}
 
-@if (detalle(); as p) {
-  <app-modal [titulo]="'Pedido #' + p.numero" [subtitulo]="p.cliente + ' · ' + p.fecha" [ancho]="720" (cerrar)="detalle.set(null)">
-    <ul class="articulos">
-      @for (item of productos; track item.nombre) {
-        <li>
-          <img [src]="item.imagen" [alt]="item.nombre" width="48" height="48">
-          <span><strong>{{ item.nombre }}</strong><br><span class="pequeno texto-sec">{{ item.cantidad }} × {{ item.precio | currency: 'MXN' : 'symbol-narrow' }}</span></span>
-          <strong>{{ item.cantidad * item.precio | currency: 'MXN' : 'symbol-narrow' }}</strong>
-        </li>
-      }
-    </ul>
-    <div class="fila-2">
-      <section>
-        <h3 class="pequeno texto-sec">Enviar a</h3>
-        <address>{{ direccion.receptor }}<br>{{ direccion.calle }}<br>{{ direccion.ciudad }}</address>
-      </section>
-      <section>
-        <h3 class="pequeno texto-sec">Pago</h3>
-        <p>{{ p.metodo }}</p>
-        <p><strong>Total {{ p.total | currency: 'MXN' : 'symbol-narrow' }}</strong></p>
-      </section>
-    </div>
-    <form class="formulario" (submit)="$event.preventDefault(); detalle.set(null)">
+@if (seleccionado()) {
+  <app-modal [titulo]="'Pedido #' + seleccionado()" [subtitulo]="detalle.datos() ? (detalle.datos()!.cliente + ' · ' + (detalle.datos()!.fechaPedido | date: 'd MMM y HH:mm')) : ''" [ancho]="760" (cerrar)="cerrar()">
+    @switch (detalle.estado()) {
+      @case ('cargando') { <app-cargando texto="Cargando pedido…" /> }
+      @case ('error') { <app-error-carga [error]="detalle.error()" (reintentar)="detalle.cargar()" /> }
+    }
+    @if (detalle.estado() === 'listo' && detalle.datos(); as p) {
+      <p><span class="insignia" [class]="'estado--' + p.estado">{{ estados[p.estado] }}</span></p>
+      <ul class="articulos">
+        @for (item of p.detalles; track item.idDetalle) {
+          <li>
+            <img [src]="item.imagenUrl || respaldo" [alt]="item.nombre" width="48" height="48">
+            <span><strong>{{ item.nombre }}</strong>@if (item.variante) { · {{ item.variante }} }<br><span class="pequeno texto-sec">{{ item.cantidad }} × {{ item.precioUnitario | currency: 'MXN' : 'symbol-narrow' }}</span></span>
+            <strong>{{ item.importe | currency: 'MXN' : 'symbol-narrow' }}</strong>
+          </li>
+        }
+      </ul>
       <div class="fila-2">
-        <div class="campo">
-          <label for="pedido-estado">Estado del pedido</label>
-          <select id="pedido-estado" name="estado">
-            <option [selected]="p.estado === 'pendiente'">Pendiente</option>
-            <option [selected]="p.estado === 'pagado'">Pagado</option>
-            <option [selected]="p.estado === 'enviado'">Enviado</option>
-            <option [selected]="p.estado === 'entregado'">Entregado</option>
-            <option [selected]="p.estado === 'cancelado'">Cancelado</option>
-          </select>
-        </div>
-        <div class="campo">
-          <label for="pedido-guia">Número de guía</label>
-          <input id="pedido-guia" name="guia" maxlength="40" placeholder="Estafeta 7701…">
-        </div>
+        <section>
+          <h3 class="pequeno texto-sec">Enviar a</h3>
+          @if (p.direccion; as d) {
+            <address>{{ p.cliente }}<br>{{ d.calle }} {{ d.numero }}, {{ d.colonia }}<br>{{ d.ciudad }}, {{ d.estado }} · C.P. {{ d.codigoPostal }}</address>
+          }
+          @if (p.numeroGuia) { <p class="pequeno">{{ p.paqueteria }} · guía {{ p.numeroGuia }}</p> }
+        </section>
+        <section>
+          <h3 class="pequeno texto-sec">Pago</h3>
+          <p>{{ p.pago ? p.pago.metodo + ' · ' + p.pago.referencia : 'Sin pago registrado' }}</p>
+          <p class="pequeno texto-sec">Subtotal {{ p.subtotal | currency: 'MXN' : 'symbol-narrow' }} · Envío {{ p.costoEnvio | currency: 'MXN' : 'symbol-narrow' }}</p>
+          <p><strong>Total {{ p.total | currency: 'MXN' : 'symbol-narrow' }}</strong></p>
+        </section>
       </div>
-      <div class="modal__acciones">
-        <button type="button" class="btn btn-secundario"><app-icono nombre="imprimir" [tamano]="16" /> Imprimir</button>
-        <button type="submit" class="btn btn-primario">Guardar cambios</button>
-      </div>
-    </form>
+
+      @if (opciones().length) {
+        <form class="formulario" [formGroup]="cambio" (ngSubmit)="guardar()" novalidate>
+          @if (error()) {
+            <p class="aviso aviso-error" role="alert"><app-icono nombre="x-circulo" [tamano]="18" /> {{ error() }}</p>
+          }
+          <div class="fila-3">
+            <div class="campo" [appCampo]="cambio.controls.estado">
+              <label for="pedido-estado">Cambiar estado a *</label>
+              <select id="pedido-estado" formControlName="estado">
+                <option value="">Selecciona</option>
+                @for (o of opciones(); track o) { <option [value]="o">{{ estados[o] }}</option> }
+              </select>
+              <app-error-campo [control]="cambio.controls.estado" />
+            </div>
+            <div class="campo" [appCampo]="cambio.controls.paqueteria">
+              <label for="pedido-paqueteria">Paquetería {{ cambio.controls.estado.value === 'enviado' ? '*' : '' }}</label>
+              <input id="pedido-paqueteria" formControlName="paqueteria" maxlength="40" placeholder="Estafeta, DHL…">
+              <app-error-campo [control]="cambio.controls.paqueteria" />
+            </div>
+            <div class="campo" [appCampo]="cambio.controls.numeroGuia">
+              <label for="pedido-guia">Número de guía {{ cambio.controls.estado.value === 'enviado' ? '*' : '' }}</label>
+              <input id="pedido-guia" formControlName="numeroGuia" maxlength="40" placeholder="EST4401928371">
+              <app-error-campo [control]="cambio.controls.numeroGuia" />
+            </div>
+          </div>
+          <div class="modal__acciones">
+            <button type="button" class="btn btn-secundario" (click)="imprimir()"><app-icono nombre="imprimir" [tamano]="16" /> Imprimir</button>
+            <button type="submit" class="btn btn-primario" [disabled]="guardando()">Guardar cambios</button>
+          </div>
+        </form>
+      } @else {
+        <p class="aviso aviso-info"><app-icono nombre="info" [tamano]="18" /> Este pedido está {{ estados[p.estado].toLowerCase() }} y ya no cambia de estado.</p>
+        <div class="modal__acciones">
+          <button type="button" class="btn btn-secundario" (click)="imprimir()"><app-icono nombre="imprimir" [tamano]="16" /> Imprimir</button>
+        </div>
+      }
+    }
   </app-modal>
 }

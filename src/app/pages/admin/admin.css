@@ -7,3 +7,8 @@
 .celda-usuario { display: flex; gap: 10px; align-items: center; }
 .celda-usuario .avatar { width: 32px; height: 32px; font-size: 11px; }
 .stock-bajo { color: var(--error); font-weight: 700; }
+.error-busqueda { color: var(--error); font-size: 12px; font-weight: 700; margin: -12px 0 16px; }
+.buscador-panel.invalido { border-color: var(--error); border-width: 2px; }
+.campo .ayuda { font-size: 12px; color: var(--texto-sec); }
+.selector.invalido { border-color: var(--error); border-width: 2px; }
+.tabla td.comentario { max-width: 320px; white-space: normal; }

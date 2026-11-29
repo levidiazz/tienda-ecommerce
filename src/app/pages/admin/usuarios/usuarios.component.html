@@ -1,93 +1,106 @@
 <header class="cabecera-pagina">
   <div>
     <h1 class="titulo-1">Usuarios</h1>
-    <p class="texto-sec">Clientes y administradores</p>
+    <p class="texto-sec">Clientes, empleados y administradores · los clientes se registran desde la tienda</p>
   </div>
-  <button type="button" class="btn btn-primario" (click)="formularioAbierto.set(true)"><app-icono nombre="mas" [tamano]="16" /> Nuevo usuario</button>
 </header>
+
+@if (!sesion.esAdministrador()) {
+  <p class="aviso aviso-info"><app-icono nombre="info" [tamano]="18" /> Como empleado puedes consultar usuarios, pero solo un administrador puede cambiar roles o bloquear cuentas.</p>
+}
 
 <form class="barra-herramientas" role="search" (submit)="$event.preventDefault()">
   <label class="buscador-panel">
     <app-icono nombre="buscar" [tamano]="16" />
     <span class="sr-only">Buscar usuario</span>
-    <input type="search" name="q" placeholder="Nombre o correo">
+    <input type="search" placeholder="Nombre o correo" maxlength="60" (input)="q.set($any($event.target).value)">
   </label>
   <label class="sr-only" for="usuarios-rol">Rol</label>
-  <select id="usuarios-rol" class="selector" name="rol"><option value="">Todos los roles</option><option>Cliente</option><option>Administrador</option></select>
+  <select id="usuarios-rol" class="selector" (change)="rol.set($any($event.target).value)">
+    <option value="">Todos los roles</option>
+    @for (r of roles; track r.idRol) { <option [value]="r.nombre">{{ r.texto }}</option> }
+  </select>
 </form>
 
-<div class="tabla-envoltura">
-  <table class="tabla">
-    <caption class="sr-only">Listado de usuarios</caption>
-    <thead>
-      <tr>
-        <th scope="col">Usuario</th>
-        <th scope="col">Rol</th>
-        <th scope="col">Alta</th>
-        <th scope="col" class="num">Pedidos</th>
-        <th scope="col">Estado</th>
-        <th scope="col"><span class="sr-only">Acciones</span></th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (u of usuarios; track u.correo) {
-        <tr>
-          <td>
-            <div class="celda-usuario">
-              <span class="avatar" aria-hidden="true">{{ u.iniciales }}</span>
-              <div><strong>{{ u.nombre }}</strong><span class="pequeno texto-sec">{{ u.correo }}</span></div>
-            </div>
-          </td>
-          <td><span class="insignia" [class.insignia-oscura]="u.rol === 'Administrador'" [class.insignia-suave]="u.rol !== 'Administrador'">{{ u.rol }}</span></td>
-          <td>{{ u.alta }}</td>
-          <td class="num">{{ u.pedidos }}</td>
-          <td>
-            @if (u.activo) { <span class="insignia estado--entregado">Activo</span> } @else { <span class="insignia estado--cancelado">Bloqueado</span> }
-          </td>
-          <td>
-            <div class="acciones-tabla">
-              <button type="button" class="btn-icono" [attr.aria-label]="'Editar ' + u.nombre" (click)="formularioAbierto.set(true)"><app-icono nombre="editar" [tamano]="16" /></button>
-              <button type="button" class="btn-icono" [attr.aria-label]="(u.activo ? 'Bloquear ' : 'Activar ') + u.nombre"><app-icono [nombre]="u.activo ? 'candado' : 'check'" [tamano]="16" /></button>
-            </div>
-          </td>
-        </tr>
-      }
-    </tbody>
-  </table>
-</div>
+@switch (usuarios.estado()) {
+  @case ('cargando') { <app-cargando texto="Cargando usuarios…" /> }
+  @case ('error') { <app-error-carga [error]="usuarios.error()" (reintentar)="usuarios.cargar()" /> }
+  @default {
+    @if (visibles().length === 0) {
+      <app-estado-vacio icono="usuarios" titulo="Sin usuarios" texto="No hay usuarios que coincidan con la búsqueda." />
+    } @else {
+      <div class="tabla-envoltura">
+        <table class="tabla">
+          <caption class="sr-only">Listado de usuarios</caption>
+          <thead>
+            <tr>
+              <th scope="col">Usuario</th>
+              <th scope="col">Rol</th>
+              <th scope="col">Alta</th>
+              <th scope="col" class="num">Pedidos</th>
+              <th scope="col">Estado</th>
+              <th scope="col"><span class="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (u of visibles(); track u.idUsuario) {
+              <tr>
+                <td>
+                  <div class="celda-usuario">
+                    <span class="avatar" aria-hidden="true">{{ iniciales(u) }}</span>
+                    <div><strong>{{ u.nombre }} {{ u.apellidos }} @if (esYo(u)) { <span class="texto-sec">(tú)</span> }</strong><span class="pequeno texto-sec">{{ u.email }}</span></div>
+                  </div>
+                </td>
+                <td><span class="insignia" [class.insignia-oscura]="u.rol !== 'cliente'" [class.insignia-suave]="u.rol === 'cliente'">{{ textoRol(u.rol) }}</span></td>
+                <td>{{ u.fechaRegistro | date: 'd MMM y' }}</td>
+                <td class="num">{{ u.totalPedidos ?? 0 }}</td>
+                <td>
+                  @if (u.activo !== false) { <span class="insignia estado--entregado">Activo</span> } @else { <span class="insignia estado--cancelado">Bloqueado</span> }
+                </td>
+                <td>
+                  <div class="acciones-tabla">
+                    <button type="button" class="btn-icono" [attr.aria-label]="'Editar ' + u.nombre" (click)="abrir(u)"><app-icono nombre="editar" [tamano]="16" /></button>
+                    <button type="button" class="btn-icono" [attr.aria-label]="(u.activo !== false ? 'Bloquear ' : 'Activar ') + u.nombre" (click)="bloquear.set(u)"><app-icono [nombre]="u.activo !== false ? 'candado' : 'check'" [tamano]="16" /></button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+}
 
-@if (formularioAbierto()) {
-  <app-modal titulo="Usuario" subtitulo="Los campos con * son obligatorios" (cerrar)="formularioAbierto.set(false)">
-    <form class="formulario" (submit)="$event.preventDefault(); formularioAbierto.set(false)">
-      <div class="fila-2">
-        <div class="campo">
-          <label for="usr-nombre">Nombre(s) *</label>
-          <input id="usr-nombre" name="nombre" maxlength="80" required>
-        </div>
-        <div class="campo">
-          <label for="usr-apellidos">Apellidos *</label>
-          <input id="usr-apellidos" name="apellidos" maxlength="160" required>
-        </div>
+@if (editando(); as u) {
+  <app-modal titulo="Editar usuario" [subtitulo]="u.nombre + ' ' + u.apellidos + ' · ' + u.email" [ancho]="480" (cerrar)="editando.set(null)">
+    <form class="formulario" [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+      @if (error()) {
+        <p class="aviso aviso-error" role="alert"><app-icono nombre="x-circulo" [tamano]="18" /> {{ error() }}</p>
+      }
+      <div class="campo" [appCampo]="formulario.controls.idRol">
+        <label for="usr-rol">Rol *</label>
+        <select id="usr-rol" formControlName="idRol">
+          <option value="">Selecciona</option>
+          @for (r of roles; track r.idRol) { <option [value]="'' + r.idRol">{{ r.texto }}</option> }
+        </select>
+        <app-error-campo [control]="formulario.controls.idRol" />
       </div>
-      <div class="campo">
-        <label for="usr-correo">Correo *</label>
-        <input id="usr-correo" name="correo" type="email" maxlength="150" required>
-      </div>
-      <div class="fila-2">
-        <div class="campo">
-          <label for="usr-rol">Rol *</label>
-          <select id="usr-rol" name="rol" required><option>Cliente</option><option>Administrador</option></select>
-        </div>
-        <div class="campo">
-          <label for="usr-clave">Contraseña temporal *</label>
-          <input id="usr-clave" name="contrasena" type="password" autocomplete="new-password" minlength="8" required>
-        </div>
-      </div>
-      <label class="interruptor"><span>Cuenta activa</span><input type="checkbox" name="activo" checked><span class="interruptor__pista" aria-hidden="true"></span></label>
+      <label class="interruptor"><span>Cuenta activa</span><input type="checkbox" formControlName="activo"><span class="interruptor__pista" aria-hidden="true"></span></label>
       <div class="modal__acciones">
-        <button type="button" class="btn btn-secundario" (click)="formularioAbierto.set(false)">Cancelar</button>
-        <button type="submit" class="btn btn-primario">Guardar</button>
+        <button type="button" class="btn btn-secundario" (click)="editando.set(null)">Cancelar</button>
+        <button type="submit" class="btn btn-primario" [disabled]="guardando()">Guardar</button>
       </div>
     </form>
+  </app-modal>
+}
+
+@if (bloquear(); as u) {
+  <app-modal [titulo]="u.activo !== false ? '¿Bloquear esta cuenta?' : '¿Activar esta cuenta?'" [subtitulo]="u.email" [ancho]="440" (cerrar)="bloquear.set(null)">
+    <p class="texto-sec">{{ u.activo !== false ? 'La persona ya no podrá iniciar sesión.' : 'La persona podrá volver a iniciar sesión.' }}</p>
+    <div class="modal__acciones">
+      <button type="button" class="btn btn-secundario" (click)="bloquear.set(null)">Cancelar</button>
+      <button type="button" [class]="u.activo !== false ? 'btn btn-peligro' : 'btn btn-primario'" [disabled]="guardando()" (click)="confirmarBloqueo()">{{ u.activo !== false ? 'Bloquear' : 'Activar' }}</button>
+    </div>
   </app-modal>
 }

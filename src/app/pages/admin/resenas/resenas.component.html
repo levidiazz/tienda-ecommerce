@@ -1,47 +1,64 @@
 <header class="cabecera-pagina">
   <div>
     <h1 class="titulo-1">Reseñas</h1>
-    <p class="texto-sec">Modera las opiniones antes de publicarlas</p>
+    <p class="texto-sec">Modera las opiniones · elimina las que no cumplan las reglas</p>
   </div>
 </header>
 
-<div class="pestanas" role="group" aria-label="Filtrar reseñas">
-  @for (f of filtros; track f; let primero = $first) {
-    <button type="button" [class.activa]="primero" [attr.aria-pressed]="primero">{{ f }}</button>
+<div class="pestanas" role="group" aria-label="Filtrar reseñas por calificación">
+  @for (f of filtros; track f.valor) {
+    <button type="button" [class.activa]="filtro() === f.valor" [attr.aria-pressed]="filtro() === f.valor" (click)="filtro.set(f.valor)">{{ f.texto }}</button>
   }
 </div>
 
-<div class="tabla-envoltura">
-  <table class="tabla">
-    <caption class="sr-only">Listado de reseñas</caption>
-    <thead>
-      <tr>
-        <th scope="col">Producto</th>
-        <th scope="col">Cliente</th>
-        <th scope="col">Calificación</th>
-        <th scope="col">Título</th>
-        <th scope="col">Fecha</th>
-        <th scope="col">Estado</th>
-        <th scope="col"><span class="sr-only">Acciones</span></th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (r of resenas; track r.titulo) {
-        <tr>
-          <td><strong>{{ r.producto }}</strong></td>
-          <td>{{ r.autor }}</td>
-          <td><app-estrellas [valor]="r.calificacion" [tamano]="14" /></td>
-          <td>{{ r.titulo }}</td>
-          <td>{{ r.fecha }}</td>
-          <td><span class="insignia" [class]="'estado--' + r.clase">{{ r.estado }}</span></td>
-          <td>
-            <div class="acciones-tabla">
-              <button type="button" class="btn-icono" [attr.aria-label]="'Publicar reseña de ' + r.autor"><app-icono nombre="check" [tamano]="16" /></button>
-              <button type="button" class="btn-icono" [attr.aria-label]="'Ocultar reseña de ' + r.autor"><app-icono nombre="x-circulo" [tamano]="16" /></button>
-            </div>
-          </td>
-        </tr>
-      }
-    </tbody>
-  </table>
-</div>
+@switch (resenas.estado()) {
+  @case ('cargando') { <app-cargando texto="Cargando reseñas…" /> }
+  @case ('error') { <app-error-carga [error]="resenas.error()" (reintentar)="resenas.cargar()" /> }
+  @default {
+    @if (visibles().length === 0) {
+      <app-estado-vacio icono="chat" titulo="Sin reseñas" texto="No hay reseñas con esta calificación." />
+    } @else {
+      <div class="tabla-envoltura">
+        <table class="tabla">
+          <caption class="sr-only">Listado de reseñas</caption>
+          <thead>
+            <tr>
+              <th scope="col">Producto</th>
+              <th scope="col">Cliente</th>
+              <th scope="col">Calificación</th>
+              <th scope="col">Comentario</th>
+              <th scope="col">Fecha</th>
+              <th scope="col"><span class="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of visibles(); track r.idResena) {
+              <tr>
+                <td><a [routerLink]="['/producto', r.sku]"><strong>{{ r.producto }}</strong></a></td>
+                <td>{{ r.autor }}</td>
+                <td><app-estrellas [valor]="r.calificacion" [tamano]="14" /></td>
+                <td class="comentario">{{ r.comentario || '—' }}</td>
+                <td>{{ r.fecha | date: 'd MMM y' }}</td>
+                <td>
+                  <div class="acciones-tabla">
+                    <button type="button" class="btn-icono" [attr.aria-label]="'Eliminar reseña de ' + r.autor" (click)="eliminar.set(r)"><app-icono nombre="basura" [tamano]="16" /></button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+}
+
+@if (eliminar(); as r) {
+  <app-modal titulo="¿Eliminar esta reseña?" [subtitulo]="r.producto + ' · ' + r.autor" [ancho]="440" (cerrar)="eliminar.set(null)">
+    <p class="texto-sec">Dejará de mostrarse en la tienda. Esta acción no se puede deshacer.</p>
+    <div class="modal__acciones">
+      <button type="button" class="btn btn-secundario" (click)="eliminar.set(null)">Cancelar</button>
+      <button type="button" class="btn btn-peligro" [disabled]="guardando()" (click)="confirmarEliminar()">Eliminar</button>
+    </div>
+  </app-modal>
+}

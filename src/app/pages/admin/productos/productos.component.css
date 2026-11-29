@@ -1,2 +1,11 @@
 .interruptores { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px; font-size: 14px; }
 @media (max-width: 600px) { .interruptores { grid-template-columns: 1fr; } }
+.subcategorias { border: 0; padding: 0; margin: 0; }
+.subcategorias legend { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+.grupos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 20px; }
+.grupos > div { display: flex; flex-direction: column; gap: 4px; }
+.variantes { border: 1px solid var(--borde); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.variantes legend { font-size: 13px; font-weight: 700; padding: 0 6px; }
+.variantes td { padding: 6px 8px; vertical-align: top; }
+.variantes .campo input { height: 40px; width: 100%; }
+@media (max-width: 700px) { .grupos { grid-template-columns: 1fr 1fr; } }
