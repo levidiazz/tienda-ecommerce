@@ -1,30 +1,26 @@
 <div class="contenedor pagina cuenta">
   <aside class="menu-cuenta" aria-label="Mi cuenta">
     <div class="perfil">
-      <span class="avatar" aria-hidden="true">CR</span>
+      <span class="avatar" aria-hidden="true">{{ iniciales() }}</span>
       <div>
-        <strong>Carlos Ramírez López</strong>
-        <span class="pequeno texto-sec">carlos&#64;correo.com</span>
+        <strong>{{ sesion.nombreCompleto() }}</strong>
+        <span class="pequeno texto-sec">{{ sesion.usuario()?.email }}</span>
       </div>
     </div>
     <nav>
       <ul>
         @for (enlace of enlaces; track enlace.ruta) {
-        <li>
-          <a
-            [routerLink]="enlace.ruta"
-            routerLinkActive="activo"
-            ariaCurrentWhenActive="page"
-          >
-            <app-icono [nombre]="enlace.icono" [tamano]="18" /> {{ enlace.texto
-            }}
-          </a>
-        </li>
+          <li>
+            <a [routerLink]="enlace.ruta" routerLinkActive="activo" ariaCurrentWhenActive="page">
+              <app-icono [nombre]="enlace.icono" [tamano]="18" /> {{ enlace.texto }}
+            </a>
+          </li>
+        }
+        @if (sesion.esPersonal()) {
+          <li><a routerLink="/admin"><app-icono nombre="tablero" [tamano]="18" /> Panel de administración</a></li>
         }
         <li>
-          <a routerLink="/cuenta/iniciar-sesion"
-            ><app-icono nombre="salir" [tamano]="18" /> Cerrar sesión</a
-          >
+          <button type="button" class="salir" (click)="cerrarSesion()"><app-icono nombre="salir" [tamano]="18" /> Cerrar sesión</button>
         </li>
       </ul>
     </nav>

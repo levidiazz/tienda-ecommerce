@@ -29,7 +29,7 @@
         <button type="button" (click)="cerrarMenu()" aria-label="Cerrar menú"><app-icono nombre="cerrar" [tamano]="22" /></button>
       </div>
       <ul>
-        @for (enlace of enlaces; track enlace.texto) {
+        @for (enlace of enlaces(); track enlace.texto) {
           <li>
             <a class="navegacion__enlace" [routerLink]="enlace.ruta" [queryParams]="enlace.parametros"
                routerLinkActive="activo" [routerLinkActiveOptions]="opcionesActivo" ariaCurrentWhenActive="page" (click)="cerrarMenu()">
@@ -42,9 +42,18 @@
         }
       </ul>
       <ul class="navegacion__cuenta">
-        <li><a routerLink="/cuenta/iniciar-sesion" (click)="cerrarMenu()"><app-icono nombre="usuario" [tamano]="18" /> Iniciar sesión</a></li>
-        <li><a routerLink="/cuenta/pedidos" (click)="cerrarMenu()"><app-icono nombre="recibo" [tamano]="18" /> Mis pedidos</a></li>
-        <li><a routerLink="/cuenta/favoritos" (click)="cerrarMenu()"><app-icono nombre="corazon" [tamano]="18" /> Favoritos</a></li>
+        @if (sesion.usuario(); as u) {
+          <li><a routerLink="/cuenta/datos" (click)="cerrarMenu()"><app-icono nombre="usuario" [tamano]="18" /> {{ u.nombre }}</a></li>
+          @if (sesion.esPersonal()) {
+            <li><a routerLink="/admin" (click)="cerrarMenu()"><app-icono nombre="tablero" [tamano]="18" /> Panel de administración</a></li>
+          }
+          <li><a routerLink="/cuenta/pedidos" (click)="cerrarMenu()"><app-icono nombre="recibo" [tamano]="18" /> Mis pedidos</a></li>
+          <li><a routerLink="/cuenta/favoritos" (click)="cerrarMenu()"><app-icono nombre="corazon" [tamano]="18" /> Favoritos</a></li>
+          <li><button type="button" class="enlace-boton" (click)="cerrarSesion()"><app-icono nombre="salir" [tamano]="18" /> Cerrar sesión</button></li>
+        } @else {
+          <li><a routerLink="/cuenta/iniciar-sesion" (click)="cerrarMenu()"><app-icono nombre="usuario" [tamano]="18" /> Iniciar sesión</a></li>
+          <li><a routerLink="/cuenta/registro" (click)="cerrarMenu()"><app-icono nombre="mas" [tamano]="18" /> Crear cuenta</a></li>
+        }
       </ul>
     </nav>
     @if (menuAbierto()) {
@@ -52,16 +61,25 @@
     }
 
     <div class="acciones">
-      <form class="buscador" role="search" action="#/catalogo">
+      <form class="buscador" role="search" (submit)="$event.preventDefault(); buscar()" novalidate>
         <label for="busqueda" class="sr-only">Buscar productos</label>
-        <input id="busqueda" type="search" name="q" placeholder="Buscar…">
+        <input id="busqueda" type="search" name="q" placeholder="Buscar…" maxlength="60" [formControl]="busqueda" [attr.aria-invalid]="!!errorBusqueda()" aria-describedby="busqueda-error">
         <button type="submit" aria-label="Buscar"><app-icono nombre="buscar" [tamano]="20" /></button>
+        @if (errorBusqueda()) {
+          <span id="busqueda-error" class="buscador__error" role="alert">{{ errorBusqueda() }}</span>
+        }
       </form>
-      <a routerLink="/cuenta/iniciar-sesion" class="accion" aria-label="Mi cuenta"><app-icono nombre="usuario" /></a>
+      @if (sesion.usuario(); as u) {
+        <a [routerLink]="sesion.esPersonal() ? '/admin' : '/cuenta'" class="accion" [attr.aria-label]="'Mi cuenta: ' + u.nombre" [title]="u.nombre"><app-icono nombre="usuario" /></a>
+      } @else {
+        <a routerLink="/cuenta/iniciar-sesion" class="accion" aria-label="Iniciar sesión"><app-icono nombre="usuario" /></a>
+      }
       <a routerLink="/cuenta/favoritos" class="accion oculto-movil" aria-label="Favoritos"><app-icono nombre="corazon" /></a>
-      <a routerLink="/carrito" class="accion carrito" aria-label="Carrito, 4 productos">
+      <a routerLink="/carrito" class="accion carrito" [attr.aria-label]="'Carrito, ' + carrito.cantidad() + ' productos'">
         <app-icono nombre="carrito" />
-        <span class="contador" aria-hidden="true">4</span>
+        @if (carrito.cantidad() > 0) {
+          <span class="contador" aria-hidden="true">{{ carrito.cantidad() }}</span>
+        }
       </a>
     </div>
   </div>

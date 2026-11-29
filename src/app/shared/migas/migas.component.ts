@@ -1,6 +1,6 @@
 import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Miga } from '../../models/producto.model';
+import { Miga } from '../../core/modelos';
 
 @Component({
   selector: 'app-migas',

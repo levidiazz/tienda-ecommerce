@@ -15,7 +15,8 @@
         }
       </ul>
     </nav>
-    <a routerLink="/cuenta/iniciar-sesion" class="salir"><app-icono nombre="salir" [tamano]="18" /> Cerrar sesión</a>
+    <a routerLink="/" class="salir"><app-icono nombre="casa" [tamano]="18" /> Ver la tienda</a>
+    <button type="button" class="salir" (click)="cerrarSesion()"><app-icono nombre="salir" [tamano]="18" /> Cerrar sesión</button>
   </aside>
   @if (menuAbierto()) {
     <div class="velo" (click)="menuAbierto.set(false)" aria-hidden="true"></div>
@@ -26,16 +27,16 @@
       <button type="button" class="hamburguesa" (click)="menuAbierto.set(true)" aria-label="Abrir menú del panel" [attr.aria-expanded]="menuAbierto()">
         <app-icono nombre="menu" [tamano]="22" />
       </button>
-      <form class="buscar" role="search">
-        <label for="buscar-panel" class="sr-only">Buscar en el panel</label>
+      <form class="buscar" role="search" (submit)="$event.preventDefault(); buscar()" novalidate>
+        <label for="buscar-panel" class="sr-only">Buscar productos en el panel</label>
         <app-icono nombre="buscar" [tamano]="16" />
-        <input id="buscar-panel" type="search" placeholder="Buscar en el panel">
+        <input id="buscar-panel" type="search" placeholder="Buscar producto por nombre o SKU" maxlength="60" [formControl]="busqueda">
       </form>
       <div class="usuario">
-        <span class="avatar" aria-hidden="true">AP</span>
+        <span class="avatar" aria-hidden="true">{{ iniciales() }}</span>
         <div>
-          <strong>Admin Principal</strong>
-          <span>Administrador</span>
+          <strong>{{ sesion.nombreCompleto() }}</strong>
+          <span>{{ rol() }}</span>
         </div>
       </div>
     </header>

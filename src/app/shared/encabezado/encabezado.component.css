@@ -69,3 +69,7 @@
 @media (max-width: 560px) {
   .buscador { display: none; }
 }
+
+.buscador { position: relative; }
+.buscador__error { position: absolute; top: calc(100% + 4px); left: 0; white-space: nowrap; background: var(--error-suave); color: var(--error); font-size: 12px; font-weight: 700; padding: 4px 8px; z-index: 5; }
+.enlace-boton { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }

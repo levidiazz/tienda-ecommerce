@@ -1,8 +1,10 @@
 import { Routes } from '@angular/router';
+import { personalGuard } from '../core/guardias';
 
 export const RUTAS_ADMIN: Routes = [
   {
     path: 'admin',
+    canActivate: [personalGuard],
     loadComponent: () => import('../layouts/admin/admin-layout.component').then(m => m.AdminLayoutComponent),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },

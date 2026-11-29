@@ -31,14 +31,14 @@ ul {
   flex-direction: column;
   gap: 2px;
 }
-a {
+a, .salir {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 11px 12px;
   font-size: 15px;
 }
-a:hover {
+a:hover, .salir:hover {
   background: var(--fondo-sutil);
 }
 a.activo {
@@ -72,3 +72,4 @@ a.activo {
     font-size: 13px;
   }
 }
+.salir { width: 100%; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
