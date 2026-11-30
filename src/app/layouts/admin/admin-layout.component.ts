@@ -17,7 +17,7 @@ export class AdminLayoutComponent {
   protected readonly sesion = inject(SesionService);
   private readonly router = inject(Router);
   menuAbierto = signal(false);
-  readonly busqueda = new FormControl('', { nonNullable: true, validators: [Validar.texto(1, 60)] });
+  readonly busqueda = new FormControl('', { nonNullable: true, validators: [Validar.busqueda(60)] });
   readonly iniciales = computed(() => iniciales(this.sesion.nombreCompleto()));
   readonly rol = computed(() => ROLES.find((r) => r.nombre === this.sesion.usuario()?.rol)?.texto ?? '');
 

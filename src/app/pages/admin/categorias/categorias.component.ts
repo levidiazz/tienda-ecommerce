@@ -37,7 +37,7 @@ export class AdminCategoriasComponent {
   readonly error = signal<string | null>(null);
 
   readonly formulario = inject(FormBuilder).nonNullable.group({
-    nombre: ['', [Validar.obligatorio('Escribe el nombre'), Validar.nombre(60)]],
+    nombre: ['', [Validar.obligatorio('Escribe el nombre'), Validar.catalogo(60)]],
     padre: [''],
     descripcion: ['', [Validar.texto(1, 200)]]
   });

@@ -7,7 +7,7 @@ import { Observable, catchError, concat, of, switchMap, toArray } from 'rxjs';
 import { AdminService } from '../../../servicios/admin.service';
 import { CatalogoService } from '../../../servicios/catalogo.service';
 import { EstadoAppService } from '../../../core/estado-app.service';
-import { IMAGEN_RESPALDO, Producto, TipoOpciones, Variante, precioFinal } from '../../../core/modelos';
+import { IMAGEN_RESPALDO, Producto, Proveedor, TipoOpciones, Variante, precioFinal } from '../../../core/modelos';
 import { Recurso, aErrorApi } from '../../../core/errores';
 import { Validar, errorArchivoImagen, limpiar } from '../../../core/validadores';
 import { IconoComponent } from '../../../shared/icono/icono.component';
@@ -47,12 +47,23 @@ export class AdminProductosComponent {
 
   q = input<string>();
   readonly respaldo = IMAGEN_RESPALDO;
-  readonly busqueda = new FormControl('', { nonNullable: true, validators: [Validar.texto(1, 60)] });
+  readonly busqueda = new FormControl('', { nonNullable: true, validators: [Validar.busqueda(60)] });
   readonly categoria = signal('');
   readonly estado = signal('');
   readonly productos = new Recurso(() => this.admin.productos({ q: this.q(), categoria: this.categoria() ? Number(this.categoria()) : undefined }));
   readonly categorias = toSignal(inject(CatalogoService).categorias().pipe(catchError(() => of([]))), { initialValue: [] });
-  readonly proveedores = toSignal(this.admin.proveedores().pipe(catchError(() => of([]))), { initialValue: [] });
+  readonly proveedores = signal<Proveedor[]>([]);
+  private proveedoresCargados = false;
+
+  /** Los proveedores solo se usan en el formulario: se piden la primera vez que se abre. */
+  private cargarProveedores(): void {
+    if (this.proveedoresCargados) return;
+    this.proveedoresCargados = true;
+    this.admin.proveedores().pipe(catchError(() => {
+      this.proveedoresCargados = false;
+      return of([]);
+    })).subscribe((lista) => this.proveedores.set(lista));
+  }
 
   readonly modal = signal<'nuevo' | 'editar' | null>(null);
   readonly editando = signal<Producto | null>(null);
@@ -142,7 +153,7 @@ export class AdminProductosComponent {
     return this.fb.group({
       idVariante: this.fb.control<number | null>(v?.idVariante ?? null),
       opcion: [v?.[campo] ?? '', [Validar.obligatorio('Obligatorio'), Validar.opcionVariante(20)]],
-      color: [v?.color ?? '', [Validar.nombre(30)]],
+      color: [v?.color ?? '', [Validar.catalogo(30)]],
       precioExtra: [v?.precioExtra != null ? String(v.precioExtra) : '0', [Validar.dinero(0, 99999.99)]],
       stock: [String(v?.stock ?? 0), [Validar.obligatorio('Obligatorio'), Validar.entero(0, 100000)]]
     }) as FormVariante;
@@ -187,6 +198,7 @@ export class AdminProductosComponent {
   }
 
   abrirNuevo(): void {
+    this.cargarProveedores();
     this.eliminadas = [];
     this.editando.set(null);
     this.variantes.clear();
@@ -199,6 +211,7 @@ export class AdminProductosComponent {
   }
 
   abrirEditar(p: Producto): void {
+    this.cargarProveedores();
     this.eliminadas = [];
     this.error.set(null);
     this.errorImagen.set(null);

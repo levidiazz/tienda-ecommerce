@@ -73,7 +73,7 @@ export default class CheckoutPago {
   private ajustarValidaciones(tarjeta: boolean, regalo: boolean): void {
     const c = this.formulario.controls;
     c.numeroTarjeta.setValidators(tarjeta ? [Validar.obligatorio('Escribe el número de la tarjeta'), Validar.tarjeta()] : []);
-    c.titular.setValidators(tarjeta ? [Validar.obligatorio('Escribe el nombre como aparece en la tarjeta'), Validar.nombre(80)] : []);
+    c.titular.setValidators(tarjeta ? [Validar.obligatorio('Escribe el nombre como aparece en la tarjeta'), Validar.titular()] : []);
     c.vencimiento.setValidators(tarjeta ? [Validar.obligatorio('Escribe la fecha de vencimiento'), Validar.vencimiento()] : []);
     c.cvv.setValidators(tarjeta ? [Validar.obligatorio('Escribe el CVV'), Validar.cvv()] : []);
     c.referenciaPaypal.setValidators(tarjeta || regalo ? [] : [Validar.obligatorio('Escribe el folio que te dio PayPal'), Validar.referenciaPaypal()]);

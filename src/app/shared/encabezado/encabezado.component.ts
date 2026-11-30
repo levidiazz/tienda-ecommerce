@@ -1,15 +1,15 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
-import { catchError, of } from 'rxjs';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { catchError, filter, map, of } from 'rxjs';
 import { IconoComponent } from '../icono/icono.component';
 import { LogoComponent } from '../logo/logo.component';
 import { CatalogoService } from '../../servicios/catalogo.service';
 import { CarritoService } from '../../servicios/carrito.service';
 import { SesionService } from '../../servicios/sesion.service';
-import { FavoritosService } from '../../servicios/favoritos.service';
 import { Validar } from '../../core/validadores';
+import { Categoria } from '../../core/modelos';
 
 interface EnlaceMenu {
   texto: string;
@@ -29,15 +29,18 @@ export class EncabezadoComponent {
   private readonly router = inject(Router);
   protected readonly carrito = inject(CarritoService);
   protected readonly sesion = inject(SesionService);
-  private readonly favoritos = inject(FavoritosService);
 
   menuAbierto = signal(false);
-  readonly busqueda = new FormControl('', { nonNullable: true, validators: [Validar.texto(1, 60)] });
+  readonly busqueda = new FormControl('', { nonNullable: true, validators: [Validar.busqueda(60)] });
   readonly errorBusqueda = signal<string | null>(null);
 
   readonly opcionesActivo = { paths: 'exact', queryParams: 'exact', matrixParams: 'ignored', fragment: 'ignored' } as const;
 
-  private readonly categorias = toSignal(inject(CatalogoService).categorias().pipe(catchError(() => of([]))), { initialValue: [] });
+  private readonly catalogo = inject(CatalogoService);
+  private readonly categorias = signal<Categoria[]>(this.catalogo.categoriasGuardadas() ?? []);
+  private readonly ruta = toSignal(this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd), map((e) => e.urlAfterRedirects)), { initialValue: this.router.url });
+  /** En cuenta, checkout y pago el menú no necesita pedir las categorías al servidor. */
+  private readonly esTienda = computed(() => !/^\/(cuenta|checkout|pago)(\/|$|\?)/.test(this.ruta()));
 
   readonly enlaces = computed<EnlaceMenu[]>(() => [
     { texto: 'Inicio', ruta: '/' },
@@ -48,7 +51,11 @@ export class EncabezadoComponent {
 
   constructor() {
     this.sesion.verificar().subscribe();
-    void this.favoritos;
+    effect(() => {
+      if (this.esTienda() && untracked(this.categorias).length === 0) {
+        untracked(() => this.catalogo.categorias().pipe(catchError(() => of([]))).subscribe((lista) => this.categorias.set(lista)));
+      }
+    });
   }
 
   alternarMenu(): void {
@@ -66,7 +73,7 @@ export class EncabezadoComponent {
       return;
     }
     if (this.busqueda.invalid) {
-      this.errorBusqueda.set('Máximo 60 caracteres y sin los símbolos < >');
+      this.errorBusqueda.set('Solo letras, números, espacios, puntos y guiones (máximo 60)');
       return;
     }
     this.errorBusqueda.set(null);

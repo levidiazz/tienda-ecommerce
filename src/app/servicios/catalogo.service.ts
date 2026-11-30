@@ -1,8 +1,11 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, shareReplay } from 'rxjs';
+import { Observable, of, shareReplay, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Categoria, MetodoPago, Producto, Resena } from '../core/modelos';
+
+const CLAVE_CATEGORIAS = 'tienda.categorias';
+const VIGENCIA_CATEGORIAS = 5 * 60 * 1000;
 
 export interface FiltroProductos {
   categoria?: number;
@@ -28,13 +31,39 @@ export class CatalogoService {
   private readonly api = environment.apiUrl;
   private categoriasEnCache?: Observable<Categoria[]>;
 
+  /** Categorías guardadas en este navegador si tienen menos de 5 minutos; no hace ninguna petición. */
+  categoriasGuardadas(): Categoria[] | null {
+    try {
+      const guardado = JSON.parse(localStorage.getItem(CLAVE_CATEGORIAS) ?? 'null') as { fecha: number; lista: Categoria[] } | null;
+      return guardado && Date.now() - guardado.fecha < VIGENCIA_CATEGORIAS ? guardado.lista : null;
+    } catch {
+      return null;
+    }
+  }
+
   categorias(): Observable<Categoria[]> {
-    this.categoriasEnCache ??= this.http.get<Categoria[]>(`${this.api}/categorias`).pipe(shareReplay({ bufferSize: 1, refCount: false }));
+    const guardadas = this.categoriasGuardadas();
+    if (guardadas) return of(guardadas);
+    this.categoriasEnCache ??= this.http.get<Categoria[]>(`${this.api}/categorias`).pipe(
+      tap((lista) => {
+        try {
+          localStorage.setItem(CLAVE_CATEGORIAS, JSON.stringify({ fecha: Date.now(), lista }));
+        } catch {
+          /* sin almacenamiento: se queda solo en memoria */
+        }
+      }),
+      shareReplay({ bufferSize: 1, refCount: false })
+    );
     return this.categoriasEnCache;
   }
 
   olvidarCategorias(): void {
     this.categoriasEnCache = undefined;
+    try {
+      localStorage.removeItem(CLAVE_CATEGORIAS);
+    } catch {
+      /* nada que borrar */
+    }
   }
 
   productos(filtro: FiltroProductos = {}): Observable<Producto[]> {

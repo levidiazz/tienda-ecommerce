@@ -51,7 +51,7 @@ export class AdminPedidosComponent {
   ];
 
   readonly busqueda = this.fb.group({
-    q: ['', [Validar.texto(1, 60)]],
+    q: ['', [Validar.busqueda(60, true)]],
     desde: [''],
     hasta: ['']
   }, { validators: [Validar.rango('desde', 'hasta', 'La fecha inicial no puede ser posterior a la final')] });

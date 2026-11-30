@@ -1,10 +1,11 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, effect, inject, input, untracked } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { IMAGEN_RESPALDO, Producto, precioFinal } from '../../core/modelos';
 import { IconoComponent } from '../icono/icono.component';
 import { EstrellasComponent } from '../estrellas/estrellas.component';
 import { FavoritosService } from '../../servicios/favoritos.service';
+import { SesionService } from '../../servicios/sesion.service';
 import { CarritoService } from '../../servicios/carrito.service';
 import { EstadoAppService } from '../../core/estado-app.service';
 
@@ -23,6 +24,7 @@ const TEXTO_OPCION: Record<string, string> = {
 })
 export class TarjetaProductoComponent {
   private readonly favoritos = inject(FavoritosService);
+  private readonly sesion = inject(SesionService);
   private readonly carrito = inject(CarritoService);
   private readonly app = inject(EstadoAppService);
 
@@ -39,6 +41,12 @@ export class TarjetaProductoComponent {
   });
 
   textoOpcion = computed(() => TEXTO_OPCION[this.producto().tipoOpciones] ?? '');
+
+  constructor() {
+    effect(() => {
+      if (this.sesion.usuario()) untracked(() => this.favoritos.asegurar());
+    });
+  }
 
   alternarFavorito(): void {
     this.favoritos.alternar(this.producto().sku);

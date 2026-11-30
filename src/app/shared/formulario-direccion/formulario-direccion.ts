@@ -25,13 +25,13 @@ export class FormularioDireccion implements OnInit {
   readonly error = signal<string | null>(null);
 
   readonly formulario = this.fb.group({
-    calle: ['', [Validar.obligatorio(), Validar.texto(3, 100)]],
+    calle: ['', [Validar.obligatorio(), Validar.direccion(3, 100)]],
     numero: ['', [Validar.obligatorio(), Validar.numeroExterior()]],
-    colonia: ['', [Validar.obligatorio(), Validar.texto(3, 80)]],
+    colonia: ['', [Validar.obligatorio(), Validar.direccion(3, 80)]],
     codigoPostal: ['', [Validar.obligatorio(), Validar.codigoPostal()]],
-    ciudad: ['', [Validar.obligatorio(), Validar.nombre(80)]],
+    ciudad: ['', [Validar.obligatorio(), Validar.lugar(80)]],
     estado: ['', [Validar.obligatorio('Elige un estado')]],
-    referencias: ['', [Validar.texto(1, 200)]],
+    referencias: ['', [Validar.direccion(3, 200)]],
     esPrincipal: [false]
   });
 

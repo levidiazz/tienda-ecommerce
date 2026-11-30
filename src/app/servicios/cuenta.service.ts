@@ -58,7 +58,7 @@ export class CuentaService {
   }
 
   tarjetaRegalo(codigo: string): Observable<TarjetaRegalo> {
-    return this.http.get<TarjetaRegalo>(`${this.api}/tarjetas-regalo/${encodeURIComponent(codigo)}`);
+    return this.http.post<TarjetaRegalo>(`${this.api}/tarjetas-regalo/consulta`, { codigoRegalo: codigo });
   }
 
   pagar(idPedido: number, datos: SolicitudPago): Observable<Pago> {

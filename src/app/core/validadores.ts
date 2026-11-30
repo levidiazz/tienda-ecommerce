@@ -1,24 +1,64 @@
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 
-const TEXTO = /^[^<>\u0000-\u001F\u007F]*$/;
-const TEXTO_LARGO = /^[^<>\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]*$/;
-const NOMBRE = /^\p{L}[\p{L} .'-]*$/u;
-const EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
-const TELEFONO = /^[0-9]{10}$/;
+const PERSONA = /^\p{L}+( \p{L}+)*$/u;
+const DIRECCION = /^[\p{L}0-9][\p{L}0-9 .,#]*$/u;
+const COMERCIAL = /^[\p{L}0-9][\p{L}0-9 .,$%&()/+-]*$/u;
+const TEXTO_LARGO = /^[\p{L}0-9 \n.,;:¿?¡!()"'%$&/+-]*$/u;
+const BUSQUEDA = /^[\p{L}0-9][\p{L}0-9 .-]*$/u;
+const BUSQUEDA_CORREO = /^[\p{L}0-9][\p{L}0-9 .@_+-]*$/u;
+const PUNTUACION_SEGUIDA = /[.,#$%&/+;:¿?¡!"'-]{2,}|\(\(|\)\)|\(\)/;
+const MISMO_CARACTER = /(.)\1{3,}/u;
+const ALGUNA_LETRA = /\p{L}/u;
+const VOCAL = /[aeiouyáéíóúü]/i;
+const REPETIDAS = /(\p{L})\1\1/iu;
+const CONSONANTES = /[b-df-hj-np-tv-xzñ]{5,}/i;
+const EMAIL = /^[a-z0-9]+([._%+-][a-z0-9]+)*@[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)*\.[a-z]{2,}$/;
+const TELEFONO = /^[2-9][0-9]{9}$/;
 const CODIGO_POSTAL = /^[0-9]{5}$/;
 const SKU = /^[A-Z0-9]+(-[A-Z0-9]+)*$/;
 const RFC = /^[A-ZÑ&]{3,4}[0-9]{2}(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])[A-Z0-9]{3}$/;
-const NUMERO_EXTERIOR = /^[A-Za-z0-9 /-]+$/;
-const GUIA = /^[A-Za-z0-9-]{5,40}$/;
+const NUMERO_EXTERIOR = /^(S\/N|[0-9]{1,5}( ?[A-Z])?)$/;
+const GUIA = /^(?=.*[0-9])[A-Za-z0-9]+(-[A-Za-z0-9]+)*$/;
 const IMAGEN = /^(img\/[a-z0-9][a-z0-9-]*\.(jpg|jpeg|png|webp)|api\/imagenes\/[1-9][0-9]{0,8}|https:\/\/[^\s<>"']{1,240})$/;
 const TIPOS_IMAGEN = ['image/jpeg', 'image/png', 'image/webp'];
 const TAMANO_IMAGEN = 2 * 1024 * 1024;
-const OPCION_VARIANTE = /^[\p{L}0-9][\p{L}0-9 .,/-]*$/u;
+const OPCION_VARIANTE = /^[\p{L}0-9]+([ .][\p{L}0-9]+)*$/u;
 const TARJETA = /^[0-9]{13,19}$/;
 const VENCIMIENTO = /^(0[1-9]|1[0-2])\/[0-9]{2}$/;
 const CVV = /^[0-9]{3,4}$/;
 const PAYPAL = /^[A-Z0-9-]{8,40}$/;
 const CODIGO_REGALO = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{16}$/;
+const FILAS_TECLADO = ['qwertyuiop', 'asdfghjklñ', 'zxcvbnm', 'abcdefghijklmnopqrstuvwxyz'];
+
+function deTeclado(palabra: string): boolean {
+  const p = palabra.toLowerCase();
+  return FILAS_TECLADO.some((fila) => {
+    for (let i = 0; i + 4 <= fila.length; i++) {
+      const tramo = fila.slice(i, i + 4);
+      if (p.includes(tramo) || p.includes([...tramo].reverse().join(''))) return true;
+    }
+    return false;
+  });
+}
+
+export function nombreInvalido(nombre: string): string | null {
+  if (!PERSONA.test(nombre)) return 'Solo letras y un espacio entre palabras, sin números ni signos';
+  const palabras = nombre.split(' ');
+  if (palabras.length > 6) return 'Demasiadas palabras';
+  for (const palabra of palabras) {
+    const minuscula = palabra.toLowerCase();
+    if (palabra.length === 1 && minuscula !== 'y' && minuscula !== 'e') return 'Escribe las palabras completas, sin letras sueltas';
+    if ((palabra.length >= 3 && !VOCAL.test(palabra)) || REPETIDAS.test(palabra) || CONSONANTES.test(palabra) || deTeclado(palabra)) {
+      return `"${palabra}" no parece un nombre`;
+    }
+  }
+  return null;
+}
+
+export function textoInvalido(v: string, permitido: RegExp, formato: string): string | null {
+  if (!permitido.test(v) || PUNTUACION_SEGUIDA.test(v) || MISMO_CARACTER.test(v) || !ALGUNA_LETRA.test(v)) return formato;
+  return null;
+}
 
 function vacio(valor: unknown): boolean {
   return valor === null || valor === undefined || (typeof valor === 'string' && valor.trim() === '');
@@ -29,7 +69,17 @@ function error(clave: string, mensaje: string): ValidationErrors {
 }
 
 function texto(c: AbstractControl): string {
-  return String(c.value ?? '').trim();
+  return String(c.value ?? '').trim().replace(/[ \t]+/g, ' ');
+}
+
+function conReglas(minimo: number, maximo: number, permitido: RegExp, formato: string): ValidatorFn {
+  return (c) => {
+    if (vacio(c.value)) return null;
+    const v = texto(c);
+    if (v.length < minimo || v.length > maximo) return error('longitud', `Debe tener entre ${minimo} y ${maximo} caracteres`);
+    const mensaje = textoInvalido(v, permitido, formato);
+    return mensaje ? error('caracteres', mensaje) : null;
+  };
 }
 
 export const Validar = {
@@ -38,21 +88,29 @@ export const Validar = {
   },
 
   texto(minimo: number, maximo: number): ValidatorFn {
-    return (c) => {
-      if (vacio(c.value)) return null;
-      const v = texto(c);
-      if (v.length < minimo || v.length > maximo) return error('longitud', `Debe tener entre ${minimo} y ${maximo} caracteres`);
-      if (!TEXTO.test(v)) return error('caracteres', 'No uses los símbolos < > ni caracteres especiales');
-      return null;
-    };
+    return conReglas(minimo, maximo, COMERCIAL, 'Usa letras, números y solo los signos . , $ % & ( ) / + -');
+  },
+
+  direccion(minimo: number, maximo: number): ValidatorFn {
+    return conReglas(minimo, maximo, DIRECCION, 'Usa letras, números, espacios y solo los signos . , #');
   },
 
   textoLargo(maximo: number): ValidatorFn {
     return (c) => {
       if (vacio(c.value)) return null;
+      const v = String(c.value).trim();
+      if (v.length > maximo) return error('longitud', `Máximo ${maximo} caracteres`);
+      if (!TEXTO_LARGO.test(v) || MISMO_CARACTER.test(v) || !ALGUNA_LETRA.test(v)) return error('caracteres', 'Usa letras, números y signos de puntuación comunes (sin < > { } [ ] * = _ @ # ni el mismo carácter 4 veces)');
+      return null;
+    };
+  },
+
+  busqueda(maximo: number, conCorreo = false): ValidatorFn {
+    return (c) => {
+      if (vacio(c.value)) return null;
       const v = texto(c);
       if (v.length > maximo) return error('longitud', `Máximo ${maximo} caracteres`);
-      if (!TEXTO_LARGO.test(v)) return error('caracteres', 'No uses los símbolos < >');
+      if (!(conCorreo ? BUSQUEDA_CORREO : BUSQUEDA).test(v)) return error('caracteres', conCorreo ? 'Solo letras, números, espacios y los signos . @ _ + -' : 'Solo letras, números, espacios, puntos y guiones');
       return null;
     };
   },
@@ -62,7 +120,37 @@ export const Validar = {
       if (vacio(c.value)) return null;
       const v = texto(c);
       if (v.length < 2 || v.length > maximo) return error('longitud', `Debe tener entre 2 y ${maximo} caracteres`);
-      if (!NOMBRE.test(v)) return error('nombre', 'Solo letras, espacios, puntos, apóstrofes y guiones');
+      const mensaje = nombreInvalido(v);
+      return mensaje ? error('nombre', mensaje) : null;
+    };
+  },
+
+  titular(): ValidatorFn {
+    return (c) => {
+      if (vacio(c.value)) return null;
+      const v = texto(c);
+      if (v.length < 5 || v.length > 80) return error('longitud', 'Debe tener entre 5 y 80 caracteres');
+      const mensaje = nombreInvalido(v) ?? (v.includes(' ') ? null : 'Escribe nombre y apellido como aparecen en la tarjeta');
+      return mensaje ? error('titular', mensaje) : null;
+    };
+  },
+
+  lugar(maximo: number): ValidatorFn {
+    return (c) => {
+      if (vacio(c.value)) return null;
+      const v = texto(c);
+      if (v.length < 2 || v.length > maximo) return error('longitud', `Debe tener entre 2 y ${maximo} caracteres`);
+      if (!PERSONA.test(v) || MISMO_CARACTER.test(v) || REPETIDAS.test(v)) return error('lugar', 'Solo letras y un espacio entre palabras');
+      return null;
+    };
+  },
+
+  catalogo(maximo: number): ValidatorFn {
+    return (c) => {
+      if (vacio(c.value)) return null;
+      const v = texto(c);
+      if (v.length < 2 || v.length > maximo) return error('longitud', `Debe tener entre 2 y ${maximo} caracteres`);
+      if (!PERSONA.test(v) || MISMO_CARACTER.test(v)) return error('catalogo', 'Solo letras y un espacio entre palabras');
       return null;
     };
   },
@@ -70,14 +158,20 @@ export const Validar = {
   email(): ValidatorFn {
     return (c) => {
       if (vacio(c.value)) return null;
-      const v = texto(c);
+      const v = texto(c).toLowerCase();
       if (v.length < 6 || v.length > 120 || !EMAIL.test(v)) return error('email', 'Escribe un correo válido, por ejemplo nombre@correo.com');
       return null;
     };
   },
 
   telefono(): ValidatorFn {
-    return (c) => (vacio(c.value) || TELEFONO.test(texto(c)) ? null : error('telefono', 'Escribe 10 dígitos, sin espacios ni guiones'));
+    return (c) => {
+      if (vacio(c.value)) return null;
+      const v = texto(c);
+      if (!TELEFONO.test(v)) return error('telefono', 'Escribe 10 dígitos sin espacios; no empieza con 0 ni 1');
+      if (new Set(v).size === 1) return error('telefono', 'No puede ser el mismo dígito repetido');
+      return null;
+    };
   },
 
   codigoPostal(): ValidatorFn {
@@ -87,8 +181,8 @@ export const Validar = {
   numeroExterior(): ValidatorFn {
     return (c) => {
       if (vacio(c.value)) return null;
-      const v = texto(c);
-      if (v.length > 10 || !NUMERO_EXTERIOR.test(v)) return error('numero', 'Hasta 10 caracteres: letras, números, espacios, / o -');
+      const v = texto(c).toUpperCase();
+      if (!NUMERO_EXTERIOR.test(v)) return error('numero', 'Número de 1 a 5 dígitos con una letra opcional (ej. 120, 12B) o S/N');
       return null;
     };
   },
@@ -112,7 +206,7 @@ export const Validar = {
   },
 
   guia(): ValidatorFn {
-    return (c) => (vacio(c.value) || GUIA.test(texto(c)) ? null : error('guia', 'Entre 5 y 40 letras, números o guiones'));
+    return (c) => (vacio(c.value) || (GUIA.test(texto(c)) && texto(c).length >= 5 && texto(c).length <= 40) ? null : error('guia', 'Entre 5 y 40 letras y números (con al menos un número), separados por guiones'));
   },
 
   imagen(): ValidatorFn {
@@ -123,7 +217,7 @@ export const Validar = {
     return (c) => {
       if (vacio(c.value)) return null;
       const v = texto(c);
-      if (v.length > maximo || !OPCION_VARIANTE.test(v)) return error('opcion', `Hasta ${maximo} letras o números, ej. M, 27, 128 GB`);
+      if (v.length > maximo || !OPCION_VARIANTE.test(v)) return error('opcion', `Hasta ${maximo} letras o números separados por un espacio o punto, ej. M, 27, 128 GB`);
       return null;
     };
   },

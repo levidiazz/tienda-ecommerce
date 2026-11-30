@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, tap } from 'rxjs';
+import { Observable, finalize, shareReplay, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Producto } from '../core/modelos';
 import { EstadoAppService } from '../core/estado-app.service';
@@ -17,19 +17,38 @@ export class FavoritosService {
   private readonly url = `${environment.apiUrl}/favoritos`;
 
   readonly skus = signal<Set<string>>(new Set());
+  private cargadosPara: number | null = null;
+  private enCurso?: Observable<Producto[]>;
 
   constructor() {
     effect(() => {
-      if (this.sesion.usuario()) {
-        this.listar().subscribe({ error: () => this.skus.set(new Set()) });
-      } else {
+      const id = this.sesion.usuario()?.idUsuario ?? null;
+      if (id !== this.cargadosPara) {
+        this.cargadosPara = null;
+        this.enCurso = undefined;
         this.skus.set(new Set());
       }
     });
   }
 
+  /** Carga los favoritos solo cuando una página muestra corazones, y una sola vez por sesión. */
+  asegurar(): void {
+    const usuario = this.sesion.usuario();
+    if (!usuario || this.cargadosPara === usuario.idUsuario || this.enCurso) return;
+    this.listar().subscribe({ error: () => this.skus.set(new Set()) });
+  }
+
   listar(): Observable<Producto[]> {
-    return this.http.get<Producto[]>(this.url).pipe(tap((lista) => this.skus.set(new Set(lista.map((p) => p.sku)))));
+    const id = this.sesion.usuario()?.idUsuario ?? null;
+    this.enCurso ??= this.http.get<Producto[]>(this.url).pipe(
+      tap((lista) => {
+        this.skus.set(new Set(lista.map((p) => p.sku)));
+        this.cargadosPara = id;
+      }),
+      finalize(() => (this.enCurso = undefined)),
+      shareReplay({ bufferSize: 1, refCount: false })
+    );
+    return this.enCurso;
   }
 
   esFavorito(sku: string): boolean {

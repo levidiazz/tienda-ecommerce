@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { CatalogoService } from '../../../servicios/catalogo.service';
 import { CarritoService, MAXIMO_POR_ARTICULO } from '../../../servicios/carrito.service';
 import { FavoritosService } from '../../../servicios/favoritos.service';
+import { SesionService } from '../../../servicios/sesion.service';
 import { EstadoAppService } from '../../../core/estado-app.service';
 import { IMAGEN_RESPALDO, Miga, Variante, precioFinal, textoVariante } from '../../../core/modelos';
 import { Recurso } from '../../../core/errores';
@@ -36,6 +37,7 @@ export class ProductoComponent {
   private readonly catalogo = inject(CatalogoService);
   private readonly carrito = inject(CarritoService);
   private readonly favoritos = inject(FavoritosService);
+  private readonly sesion = inject(SesionService);
   private readonly app = inject(EstadoAppService);
   private readonly router = inject(Router);
 
@@ -97,6 +99,9 @@ export class ProductoComponent {
   ];
 
   constructor() {
+    effect(() => {
+      if (this.sesion.usuario()) untracked(() => this.favoritos.asegurar());
+    });
     effect(() => {
       this.sku();
       untracked(() => {
