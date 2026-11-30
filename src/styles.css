@@ -246,9 +246,28 @@ legend { padding: 0; font-weight: 700; font-size: 13px; margin-bottom: 8px; }
 }
 .tabla td strong { white-space: nowrap; }
 
+.solo-impresion { display: none !important; }
+
+@media (max-width: 560px) {
+  app-encabezado app-logo .lema { display: none !important; }
+}
+
 @media print {
   app-encabezado, app-footer, .menu-cuenta, .admin .lateral, .admin .barra, .flotante, .saltar { display: none !important; }
   .cuenta, .admin { display: block !important; }
   .modal-fondo { position: static; background: none; padding: 0; }
   .modal { box-shadow: none; max-height: none; }
+  .solo-impresion { display: flex !important; }
+  .encabezado-impresion { order: -1; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 14px; margin-bottom: 8px; border-bottom: 2px solid var(--texto); }
+
+  /* Al imprimir desde una ventana, solo sale la ventana */
+  body.imprimiendo-ventana app-root *:not(:has(.modal)):not(.modal):not(.modal *) { display: none !important; }
+  body.imprimiendo-ventana .admin, body.imprimiendo-ventana .principal, body.imprimiendo-ventana .contenido { display: block !important; padding: 0 !important; background: none !important; min-height: 0 !important; }
+  body.imprimiendo-ventana .modal-fondo { display: block; animation: none; }
+  body.imprimiendo-ventana .modal { max-width: none !important; width: 100%; padding: 0; overflow: visible; }
+  body.imprimiendo-ventana .modal__cabecera .btn-icono,
+  body.imprimiendo-ventana .modal .formulario,
+  body.imprimiendo-ventana .modal .modal__acciones,
+  body.imprimiendo-ventana .modal .aviso { display: none !important; }
+  body.imprimiendo-ventana .modal .solo-impresion { display: flex !important; }
 }

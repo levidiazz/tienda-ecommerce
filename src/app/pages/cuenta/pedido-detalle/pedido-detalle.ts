@@ -8,12 +8,13 @@ import { ESTADOS_PEDIDO, IMAGEN_RESPALDO } from '../../../core/modelos';
 import { Recurso, aErrorApi } from '../../../core/errores';
 import { IconoComponent } from '../../../shared/icono/icono.component';
 import { ModalComponent } from '../../../shared/modal/modal.component';
+import { LogoComponent } from '../../../shared/logo/logo.component';
 import { CargandoComponent } from '../../../shared/cargando/cargando.component';
 import { ErrorCargaComponent } from '../../../shared/error-carga/error-carga.component';
 
 @Component({
   selector: 'app-pedido-detalle',
-  imports: [RouterLink, CurrencyPipe, DatePipe, IconoComponent, ModalComponent, CargandoComponent, ErrorCargaComponent],
+  imports: [RouterLink, CurrencyPipe, DatePipe, IconoComponent, ModalComponent, LogoComponent, CargandoComponent, ErrorCargaComponent],
   templateUrl: './pedido-detalle.html',
   styleUrl: './pedido-detalle.css'
 })

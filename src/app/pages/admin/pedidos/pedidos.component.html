@@ -75,6 +75,10 @@
       @case ('error') { <app-error-carga [error]="detalle.error()" (reintentar)="detalle.cargar()" /> }
     }
     @if (detalle.estado() === 'listo' && detalle.datos(); as p) {
+      <div class="solo-impresion encabezado-impresion">
+        <app-logo />
+        <span class="pequeno">Comprobante de pedido</span>
+      </div>
       <p><span class="insignia" [class]="'estado--' + p.estado">{{ estados[p.estado] }}</span></p>
       <ul class="articulos">
         @for (item of p.detalles; track item.idDetalle) {

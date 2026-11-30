@@ -2,13 +2,14 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { IconoComponent } from '../../shared/icono/icono.component';
+import { LogoComponent } from '../../shared/logo/logo.component';
 import { SesionService } from '../../servicios/sesion.service';
 import { ROLES, iniciales } from '../../core/modelos';
 import { Validar } from '../../core/validadores';
 
 @Component({
   selector: 'app-admin-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, IconoComponent, ReactiveFormsModule],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, IconoComponent, LogoComponent, ReactiveFormsModule],
   templateUrl: './admin-layout.component.html',
   styleUrl: './admin-layout.component.css'
 })

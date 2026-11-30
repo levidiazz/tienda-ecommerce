@@ -6,6 +6,10 @@
 }
 
 @if (recurso.estado() === 'listo' && pedido(); as p) {
+  <div class="solo-impresion encabezado-impresion">
+    <app-logo />
+    <span class="pequeno">Comprobante de pedido</span>
+  </div>
   <header class="cabecera-pagina">
     <div>
       <h1 class="titulo-1">Pedido #{{ folio() }}</h1>

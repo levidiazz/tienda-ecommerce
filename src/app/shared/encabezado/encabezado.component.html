@@ -6,12 +6,6 @@
       <li><span class="circulo" aria-label="Oaxaca, México"><app-icono nombre="ubicacion" [tamano]="12" /></span></li>
     </ul>
     <p>Envío a todo México · Paga con tarjeta o PayPal</p>
-    <div class="idioma">
-      <label class="sr-only" for="idioma">Idioma</label>
-      <select id="idioma"><option>Español</option><option>English</option></select>
-      <label class="sr-only" for="moneda">Moneda</label>
-      <select id="moneda"><option>MXN</option><option>USD</option></select>
-    </div>
   </div>
 </div>
 
@@ -21,11 +15,11 @@
       <app-icono nombre="menu" [tamano]="24" />
     </button>
 
-    <a routerLink="/" class="logo" aria-label="Ir al inicio">LOGO</a>
+    <a routerLink="/" class="logo" aria-label="Tianguis, ir al inicio"><app-logo /></a>
 
     <nav id="menu-principal" class="navegacion" [class.abierta]="menuAbierto()" aria-label="Principal">
       <div class="navegacion__cabecera">
-        <span class="logo">LOGO</span>
+        <app-logo class="logo" />
         <button type="button" (click)="cerrarMenu()" aria-label="Cerrar menú"><app-icono nombre="cerrar" [tamano]="22" /></button>
       </div>
       <ul>

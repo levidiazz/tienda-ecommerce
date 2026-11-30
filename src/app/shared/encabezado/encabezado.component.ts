@@ -4,6 +4,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { IconoComponent } from '../icono/icono.component';
+import { LogoComponent } from '../logo/logo.component';
 import { CatalogoService } from '../../servicios/catalogo.service';
 import { CarritoService } from '../../servicios/carrito.service';
 import { SesionService } from '../../servicios/sesion.service';
@@ -20,7 +21,7 @@ interface EnlaceMenu {
 
 @Component({
   selector: 'app-encabezado',
-  imports: [RouterLink, RouterLinkActive, IconoComponent, ReactiveFormsModule],
+  imports: [RouterLink, RouterLinkActive, IconoComponent, LogoComponent, ReactiveFormsModule],
   templateUrl: './encabezado.component.html',
   styleUrl: './encabezado.component.css'
 })
