@@ -18,6 +18,7 @@ export class CheckoutService {
   descripcionPago(): string {
     const s = this.solicitud();
     if (!s) return '';
+    if (s.codigoRegalo) return `Tarjeta de regalo · ${s.codigoRegalo}`;
     if (s.numeroTarjeta) return `Tarjeta terminación ${s.numeroTarjeta.replace(/\D/g, '').slice(-4)}`;
     return `PayPal · folio ${s.referenciaPaypal}`;
   }

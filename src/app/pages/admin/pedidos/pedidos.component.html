@@ -89,9 +89,15 @@
           </li>
         }
       </ul>
+      @if (p.tarjetasRegalo?.length) {
+        <section>
+          <h3 class="pequeno texto-sec">Tarjetas de regalo emitidas</h3>
+          <app-codigos-regalo [tarjetas]="p.tarjetasRegalo!" />
+        </section>
+      }
       <div class="fila-2">
         <section>
-          <h3 class="pequeno texto-sec">Enviar a</h3>
+          <h3 class="pequeno texto-sec">{{ p.costoEnvio === 0 ? 'Cliente (entrega digital)' : 'Enviar a' }}</h3>
           @if (p.direccion; as d) {
             <address>{{ p.cliente }}<br>{{ d.calle }} {{ d.numero }}, {{ d.colonia }}<br>{{ d.ciudad }}, {{ d.estado }} · C.P. {{ d.codigoPostal }}</address>
           }

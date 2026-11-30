@@ -8,7 +8,7 @@ legend {
 }
 .metodos {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 16px;
 }
 .contenido {
@@ -30,4 +30,19 @@ legend {
   .metodos {
     grid-template-columns: 1fr;
   }
+}
+
+.codigo-regalo {
+  display: flex;
+  gap: 12px;
+}
+.codigo-regalo input {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--f-titulo);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+@media (max-width: 520px) {
+  .codigo-regalo { flex-direction: column; }
 }

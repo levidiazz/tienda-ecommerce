@@ -9,12 +9,13 @@ import { Recurso, aErrorApi } from '../../../core/errores';
 import { IconoComponent } from '../../../shared/icono/icono.component';
 import { ModalComponent } from '../../../shared/modal/modal.component';
 import { LogoComponent } from '../../../shared/logo/logo.component';
+import { CodigosRegaloComponent } from '../../../shared/codigos-regalo/codigos-regalo.component';
 import { CargandoComponent } from '../../../shared/cargando/cargando.component';
 import { ErrorCargaComponent } from '../../../shared/error-carga/error-carga.component';
 
 @Component({
   selector: 'app-pedido-detalle',
-  imports: [RouterLink, CurrencyPipe, DatePipe, IconoComponent, ModalComponent, LogoComponent, CargandoComponent, ErrorCargaComponent],
+  imports: [RouterLink, CurrencyPipe, DatePipe, IconoComponent, ModalComponent, LogoComponent, CodigosRegaloComponent, CargandoComponent, ErrorCargaComponent],
   templateUrl: './pedido-detalle.html',
   styleUrl: './pedido-detalle.css'
 })
@@ -33,6 +34,11 @@ export default class PedidoDetalleComponent {
   readonly cancelando = signal(false);
   readonly errorCancelar = signal<string | null>(null);
 
+  soloDigital = computed(() => {
+    const p = this.pedido();
+    return !!p && p.costoEnvio === 0 && (p.detalles?.length ?? 0) > 0;
+  });
+
   folio = computed(() => String(this.pedido()?.idPedido ?? '').padStart(6, '0'));
 
   seguimiento = computed(() => {
@@ -45,6 +51,9 @@ export default class PedidoDetalleComponent {
       { titulo: 'Enviado', detalle: p.numeroGuia ? `${p.paqueteria} · guía ${p.numeroGuia}` : 'Pendiente', hecho: paso >= 2, fecha: false },
       { titulo: 'Entregado', detalle: paso >= 3 ? 'Listo' : 'Pendiente', hecho: paso >= 3, fecha: false }
     ];
+    if (this.soloDigital() && p.estado !== 'cancelado') {
+      pasos.splice(2, 2, { titulo: 'Códigos entregados', detalle: paso >= 3 ? 'Abajo en esta página' : 'Al pagar', hecho: paso >= 3, fecha: false });
+    }
     if (p.estado === 'cancelado') {
       return [pasos[0], { titulo: 'Pedido cancelado', detalle: 'No se hizo ningún cargo', hecho: true, fecha: false }];
     }

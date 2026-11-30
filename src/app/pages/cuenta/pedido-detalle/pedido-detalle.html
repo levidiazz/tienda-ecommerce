@@ -43,6 +43,16 @@
     </ol>
   </section>
 
+  @if (p.tarjetasRegalo?.length) {
+    <section class="tarjeta" aria-labelledby="titulo-regalo">
+      <h2 id="titulo-regalo" class="titulo-3">Tus tarjetas de regalo</h2>
+      <p class="texto-sec pequeno">Úsalas al pagar eligiendo «Tarjeta de regalo». También puedes regalarlas: quien tenga el código puede usarlo.</p>
+      <app-codigos-regalo [tarjetas]="p.tarjetasRegalo!" />
+    </section>
+  } @else if (p.estado === 'pendiente' && soloDigital()) {
+    <p class="aviso aviso-info"><app-icono nombre="regalo" [tamano]="18" /> Los códigos de tus tarjetas de regalo aparecen aquí en cuanto pagues el pedido.</p>
+  }
+
   <div class="detalle">
     <section class="tarjeta" aria-labelledby="titulo-articulos">
       <h2 id="titulo-articulos" class="titulo-3">Productos</h2>
@@ -63,13 +73,17 @@
     <div class="lateral">
       <section class="tarjeta" aria-labelledby="titulo-entrega">
         <h2 id="titulo-entrega" class="titulo-3">Entrega</h2>
-        @if (p.direccion; as d) {
+        @if (soloDigital()) {
+          <p>Entrega digital: los códigos aparecen en esta página. No se envía nada a domicilio.</p>
+        } @else {
+          @if (p.direccion; as d) {
           <address>
             <strong>{{ p.cliente }}</strong><br>
             {{ d.calle }} {{ d.numero }}, {{ d.colonia }}<br>
             {{ d.ciudad }}, {{ d.estado }} · C.P. {{ d.codigoPostal }}
             @if (d.referencias) { <br><span class="texto-sec">{{ d.referencias }}</span> }
           </address>
+          }
         }
       </section>
       <section class="tarjeta" aria-labelledby="titulo-pago">

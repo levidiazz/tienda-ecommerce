@@ -10,6 +10,7 @@ import { Validar, limpiar } from '../../../core/validadores';
 import { IconoComponent } from '../../../shared/icono/icono.component';
 import { ModalComponent } from '../../../shared/modal/modal.component';
 import { LogoComponent } from '../../../shared/logo/logo.component';
+import { CodigosRegaloComponent } from '../../../shared/codigos-regalo/codigos-regalo.component';
 import { CargandoComponent } from '../../../shared/cargando/cargando.component';
 import { ErrorCargaComponent } from '../../../shared/error-carga/error-carga.component';
 import { EstadoVacioComponent } from '../../../shared/estado-vacio/estado-vacio.component';
@@ -26,7 +27,7 @@ const TRANSICIONES: Record<EstadoPedido, EstadoPedido[]> = {
 
 @Component({
   selector: 'app-admin-pedidos',
-  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, IconoComponent, ModalComponent, LogoComponent, CargandoComponent, ErrorCargaComponent, EstadoVacioComponent, ErrorCampoComponent, CampoDirective],
+  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, IconoComponent, ModalComponent, LogoComponent, CodigosRegaloComponent, CargandoComponent, ErrorCargaComponent, EstadoVacioComponent, ErrorCampoComponent, CampoDirective],
   templateUrl: './pedidos.component.html',
   styleUrls: ['../admin.css', './pedidos.component.css']
 })

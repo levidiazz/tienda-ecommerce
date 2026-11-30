@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { Direccion, Mensaje, NuevoPedido, Pago, Pedido, Resena, SolicitudPago, Usuario } from '../core/modelos';
+import { Direccion, Mensaje, NuevoPedido, Pago, Pedido, Resena, SolicitudPago, TarjetaRegalo, Usuario } from '../core/modelos';
 
 @Injectable({ providedIn: 'root' })
 export class CuentaService {
@@ -55,6 +55,10 @@ export class CuentaService {
 
   crearPedido(datos: NuevoPedido): Observable<Pedido> {
     return this.http.post<Pedido>(`${this.api}/pedidos`, datos);
+  }
+
+  tarjetaRegalo(codigo: string): Observable<TarjetaRegalo> {
+    return this.http.get<TarjetaRegalo>(`${this.api}/tarjetas-regalo/${encodeURIComponent(codigo)}`);
   }
 
   pagar(idPedido: number, datos: SolicitudPago): Observable<Pago> {

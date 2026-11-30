@@ -4,10 +4,11 @@ import { Router, RouterLink } from '@angular/router';
 import { CheckoutService } from '../../../servicios/checkout.service';
 import { SesionService } from '../../../servicios/sesion.service';
 import { IconoComponent } from '../../../shared/icono/icono.component';
+import { CodigosRegaloComponent } from '../../../shared/codigos-regalo/codigos-regalo.component';
 
 @Component({
   selector: 'app-pago-aprobado',
-  imports: [RouterLink, CurrencyPipe, DatePipe, IconoComponent],
+  imports: [RouterLink, CurrencyPipe, DatePipe, IconoComponent, CodigosRegaloComponent],
   templateUrl: './pago-aprobado.html',
   styleUrl: '../pago-resultado.css'
 })

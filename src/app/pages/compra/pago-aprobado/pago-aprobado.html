@@ -13,6 +13,13 @@
       }
       <div class="total"><dt>Total pagado</dt><dd>{{ r.pago?.monto | currency: 'MXN' : 'symbol-narrow' }}</dd></div>
     </dl>
+    @if (r.pedido.tarjetasRegalo?.length) {
+      <section class="regalos" aria-labelledby="titulo-regalos">
+        <h2 id="titulo-regalos" class="titulo-3">Tus tarjetas de regalo</h2>
+        <app-codigos-regalo [tarjetas]="r.pedido.tarjetasRegalo!" />
+        <p class="pequeno texto-sec">También las encuentras en «Ver mi pedido».</p>
+      </section>
+    }
     <div class="acciones">
       <a [routerLink]="['/cuenta/pedidos', r.pedido.idPedido]" class="btn btn-primario">Ver mi pedido</a>
       <a routerLink="/catalogo" class="btn btn-secundario">Seguir comprando</a>

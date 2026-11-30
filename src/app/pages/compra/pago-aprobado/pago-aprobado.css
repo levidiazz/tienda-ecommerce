@@ -1,3 +1,5 @@
 :host {
   display: block;
 }
+
+.regalos { width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 12px; text-align: left; }

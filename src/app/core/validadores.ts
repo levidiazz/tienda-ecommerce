@@ -18,6 +18,7 @@ const TARJETA = /^[0-9]{13,19}$/;
 const VENCIMIENTO = /^(0[1-9]|1[0-2])\/[0-9]{2}$/;
 const CVV = /^[0-9]{3,4}$/;
 const PAYPAL = /^[A-Z0-9-]{8,40}$/;
+const CODIGO_REGALO = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{16}$/;
 
 function vacio(valor: unknown): boolean {
   return valor === null || valor === undefined || (typeof valor === 'string' && valor.trim() === '');
@@ -197,6 +198,10 @@ export const Validar = {
 
   cvv(): ValidatorFn {
     return (c) => (vacio(c.value) || CVV.test(texto(c)) ? null : error('cvv', '3 o 4 dígitos'));
+  },
+
+  codigoRegalo(): ValidatorFn {
+    return (c) => (vacio(c.value) || CODIGO_REGALO.test(texto(c).toUpperCase().replace(/[\s-]/g, '')) ? null : error('regalo', 'Son 16 letras y números, por ejemplo ABCD-EFGH-JKLM-NP23'));
   },
 
   referenciaPaypal(): ValidatorFn {

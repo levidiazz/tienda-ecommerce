@@ -110,6 +110,17 @@ export interface Pago {
   estado: string;
 }
 
+export interface TarjetaRegalo {
+  idTarjeta?: number;
+  idPedido?: number;
+  codigo?: string;
+  ultimos4: string;
+  monto: number;
+  saldo: number;
+  activa: boolean;
+  fechaEmision?: string;
+}
+
 export interface Pedido {
   idPedido: number;
   idDireccion: number;
@@ -128,6 +139,7 @@ export interface Pedido {
   direccion?: Direccion;
   pago?: Pago;
   detalles?: DetallePedido[];
+  tarjetasRegalo?: TarjetaRegalo[];
 }
 
 export interface ArticuloPedido {
@@ -148,6 +160,7 @@ export interface SolicitudPago {
   vencimiento?: string;
   cvv?: string;
   referenciaPaypal?: string;
+  codigoRegalo?: string;
 }
 
 export interface MetodoPago {

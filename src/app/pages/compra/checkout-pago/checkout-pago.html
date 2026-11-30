@@ -19,8 +19,8 @@
                   <input type="radio" name="metodo" [value]="m.idMetodo" [checked]="elegido()?.idMetodo === m.idMetodo" [disabled]="m.activo === false" (change)="elegido.set(m); errorMetodo.set(null)">
                   <span class="radio" aria-hidden="true"></span>
                   <span class="contenido">
-                    <strong><app-icono [nombre]="m.nombre.toLowerCase().includes('tarjeta') ? 'tarjeta' : 'cartera'" [tamano]="18" /> {{ m.nombre }}</strong>
-                    <span class="texto-sec pequeno">{{ m.nombre.toLowerCase().includes('tarjeta') ? 'Visa, Mastercard, American Express' : 'Escribe el folio de tu pago en PayPal' }}</span>
+                    <strong><app-icono [nombre]="icono(m)" [tamano]="18" /> {{ m.nombre }}</strong>
+                    <span class="texto-sec pequeno">{{ ayuda(m) }}</span>
                   </span>
                 </label>
               }
@@ -57,6 +57,30 @@
             </div>
           </div>
           <p class="pequeno texto-sec">Para probar puedes usar 4242 4242 4242 4242 con cualquier fecha futura.</p>
+        </fieldset>
+      } @else if (esRegalo()) {
+        <fieldset class="datos-tarjeta">
+          <legend class="titulo-3">Tarjeta de regalo</legend>
+          <div class="campo" [appCampo]="formulario.controls.codigoRegalo">
+            <label for="regalo-codigo">Código *</label>
+            <div class="codigo-regalo">
+              <input id="regalo-codigo" formControlName="codigoRegalo" maxlength="19" placeholder="ABCD-EFGH-JKLM-NP23" autocomplete="off" spellcheck="false" (input)="formatearCodigo($any($event.target).value)">
+              <button type="button" class="btn btn-secundario" [disabled]="consultando()" (click)="consultarSaldo()">{{ consultando() ? 'Consultando…' : 'Consultar saldo' }}</button>
+            </div>
+            <span class="ayuda">Lo encuentras en el detalle del pedido con que compraste la tarjeta</span>
+            <app-error-campo [control]="formulario.controls.codigoRegalo" />
+          </div>
+          @if (saldo(); as t) {
+            @if (!t.activa) {
+              <p class="aviso aviso-error" role="status"><app-icono nombre="x-circulo" [tamano]="18" /> Esta tarjeta fue cancelada y ya no se puede usar.</p>
+            } @else {
+              <p class="aviso aviso-info" role="status"><app-icono nombre="regalo" [tamano]="18" /> Saldo disponible: <strong>{{ t.saldo | currency: 'MXN' : 'symbol-narrow' }}</strong> de {{ t.monto | currency: 'MXN' : 'symbol-narrow' }}</p>
+            }
+          }
+          @if (errorSaldo()) {
+            <p class="aviso aviso-error" role="alert"><app-icono nombre="x-circulo" [tamano]="18" /> {{ errorSaldo() }}</p>
+          }
+          <p class="pequeno texto-sec">El saldo debe cubrir el total del pedido; lo que sobre se queda en la tarjeta para tu próxima compra. Las tarjetas de regalo no se pueden comprar con otra tarjeta de regalo.</p>
         </fieldset>
       } @else if (elegido()) {
         <fieldset class="datos-tarjeta">
